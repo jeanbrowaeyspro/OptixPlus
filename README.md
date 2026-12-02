@@ -61,7 +61,16 @@ Réglages et journaux : `%APPDATA%\OptixPlus`.
 .venv\Scripts\python tools\build.py --no-installer  # exécutable seul
 ```
 
-Pré-requis : Inno Setup 6 (`winget install JRSoftware.InnoSetup`). Pour publier : renommer la section `[Non publié]` du CHANGELOG en `[X.Y.Z] - date`, mettre `__version__` à jour dans `src/optixplus/version.py`, puis pousser le tag `vX.Y.Z` : le workflow `.github/workflows/release.yml` teste, construit et crée la release.
+Pré-requis : Inno Setup 6 (`winget install JRSoftware.InnoSetup`) et GitHub CLI (`gh`) connecté.
+
+Pour publier : renommer la section `[Non publié]` du CHANGELOG en `[X.Y.Z] - date`, mettre `__version__` à jour dans `src/optixplus/version.py`, commiter, puis lancer `publier.cmd` depuis le poste de développement :
+
+```bat
+publier.cmd -Verifier   :: contrôles, tests, traductions et construction, sans rien publier
+publier.cmd             :: idem, puis étiquette vX.Y.Z, push de main et de l'étiquette, release GitHub
+```
+
+Le script refuse de publier si le dépôt n'est pas propre, hors de `main`, en retard sur `origin/main`, si l'étiquette existe sur un autre commit ou si la release existe déjà. La release reçoit l'installateur, le portable et leurs `.sha256`, avec en notes la section du CHANGELOG (préversion si la version contient un tiret). Le workflow `.github/workflows/release.yml` reste disponible en secours, lancé à la main sur une étiquette déjà poussée.
 
 ## Langues
 

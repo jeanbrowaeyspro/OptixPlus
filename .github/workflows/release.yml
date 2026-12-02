@@ -1,11 +1,15 @@
-# Publication d'OptixPlus : au push d'un tag vX.Y.Z (ou vX.Y.Z-préversion).
+# Publication de secours d'OptixPlus, lancée à la main sur une étiquette vX.Y.Z déjà poussée
+# (la publication normale se fait depuis le poste de développement par publier.cmd).
 # Tests, construction PyInstaller, installateur Inno Setup, empreinte SHA-256, puis
 # release GitHub avec en notes la section correspondante de CHANGELOG.md.
 name: Publication
 
 on:
-  push:
-    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Étiquette existante à publier (vX.Y.Z)"
+        required: true
 
 permissions:
   contents: write
@@ -17,8 +21,11 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       QT_QPA_FONTDIR: C:/Windows/Fonts
       PYTHONIOENCODING: utf-8
+      TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ inputs.tag }}
 
       - uses: actions/setup-python@v6
         with:
@@ -33,7 +40,7 @@ jobs:
         shell: pwsh
         run: |
           $code = python -c "import sys; sys.path.insert(0, 'src'); from optixplus.version import __version__; print(__version__)"
-          if ("v$code" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} ≠ version du code $code" }
+          if ("v$code" -ne $env:TAG) { throw "Tag $env:TAG ≠ version du code $code" }
 
       - name: Tests
         run: python -m pytest -p no:cacheprovider -n auto --junitxml=pytest.xml
@@ -53,11 +60,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "${{ github.ref_name }}"
+          $tag = $env:TAG
           $version = $tag.Substring(1)
           python tools/build.py --notes $version | Out-File -Encoding utf8 notes.md
           $options = @()
           if ($version.Contains("-")) { $options += "--prerelease" }
           gh release create $tag "dist/OptixPlus-Setup-$version.exe" "dist/OptixPlus-Setup-$version.exe.sha256" `
             "dist/OptixPlus-Portable-$version.exe" "dist/OptixPlus-Portable-$version.exe.sha256" `
-            --title "OptixPlus $version" --notes-file notes.md @options
+            --title "OptixPlus $version" --notes-file notes.md --verify-tag @options

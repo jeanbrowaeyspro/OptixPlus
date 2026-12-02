@@ -8,7 +8,8 @@ Usage :
 
 Résultats dans ``dist/`` : ``OptixPlus/`` (l'application), ``OptixPlus-Setup-X.Y.Z.exe``,
 ``OptixPlus-Portable-X.Y.Z.exe`` (mode découverte, un seul fichier) et un ``.sha256`` pour
-chacun. Le même script sert au workflow de publication GitHub.
+chacun. Le même script sert à ``publier.cmd`` (publication depuis le poste de développement) et
+au workflow de secours ``release.yml``.
 """
 
 from __future__ import annotations

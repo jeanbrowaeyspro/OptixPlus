@@ -94,7 +94,8 @@ OptixPlus/
     build.py                # PyInstaller en mode onedir, avec exclusions Qt
     i18n_check.py           # liste les chaînes non traduites ou orphelines
   installer/OptixPlus.iss   # script Inno Setup
-  .github/workflows/release.yml  # construction et publication au push d'un tag vX.Y.Z
+  publier.cmd, tools/publier.ps1 # publication depuis le poste de développement
+  .github/workflows/release.yml  # publication de secours, lancée à la main sur un tag vX.Y.Z existant
   tests/
 ```
 
@@ -258,7 +259,7 @@ Le mode est détecté au démarrage, dans cet ordre : argument `--decouverte` ou
   - importe les réglages de Log Reader (`%APPDATA%\pyFTOLogReader\settings.json`), de Link Checker et de Compare (registre QSettings, clé trouvée par le nom de l'outil sous `HKCU\Software\*`, sans écrire l'ancien nom d'éditeur dans le code) et d'Auto Validate (`%APPDATA%\OptixAutoValidate\config.json`) ; une section déjà présente dans OptixPlus n'est jamais écrasée ;
   - supprime la valeur Run `OptixAutoValidate` et propose de fermer le processus s'il tourne ;
   - ne supprime aucun fichier des anciens outils.
-- **Publication** : un workflow GitHub Actions (`windows-latest`) se déclenche au push d'un tag `vX.Y.Z`. Il lance les tests, construit, compile l'installateur (Inno Setup installé via choco), calcule le SHA-256 et crée la release, avec en notes la section du CHANGELOG. `tools/build.py` permet de faire la même chose en local.
+- **Publication** : depuis le poste de développement par `publier.cmd` (`-Verifier` pour s'arrêter avant le tag). Il contrôle le dépôt et la confidentialité, lance les tests et le contrôle des traductions, construit avec `tools/build.py` (installateur, portable, SHA-256), pose le tag `vX.Y.Z`, pousse `main` et le tag, puis crée la release avec en notes la section du CHANGELOG. Le workflow GitHub Actions `release.yml` (`windows-latest`) fait la même chose en secours, lancé à la main sur un tag existant.
 - **Pré-requis sur le poste de Jean**, à installer avec son accord le moment venu :
   - Inno Setup 6 (`winget install JRSoftware.InnoSetup`), absent actuellement ;
   - un environnement virtuel `.venv` avec PySide6 épinglé en 6.11.1, sans toucher au Python global ;
