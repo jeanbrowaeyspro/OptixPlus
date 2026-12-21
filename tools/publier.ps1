@@ -62,6 +62,11 @@ function Controler-Confidentialite {
     if ($LASTEXITCODE -gt 1) { throw "git grep en echec ($LASTEXITCODE)" }
     $trouves += $lignes
 
+    # Fichiers suivis : libelles qui se lisent comme un prefixe client (Lbl_...), ce script excepte
+    $lignes = git grep -n -I -E '\bLbl_' -- . ':!tools/publier.ps1'
+    if ($LASTEXITCODE -gt 1) { throw "git grep en echec ($LASTEXITCODE)" }
+    $trouves += $lignes
+
     # Fichiers suivis : adresses IP privees hors des plages de documentation et de test
     $permises = '^(10\.0\.0\.\d+|192\.168\.1\.\d+|127\.\d+\.\d+\.\d+)$'
     $ip = '(?<![\d.])(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})(?![\d.])'
