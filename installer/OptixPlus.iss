@@ -84,8 +84,10 @@ Name: "migratesettings"; Description: "{cm:TaskMigrateSettings}"; GroupDescripti
 Name: "migrateautovalidate"; Description: "{cm:TaskMigrateAutoValidate}"; GroupDescription: "{cm:GroupMigration}"; Flags: unchecked; Check: LegacyAutoValidateFound
 
 [InstallDelete]
-; Une mise à jour remplace entièrement les bibliothèques embarquées.
+; Une mise à jour remplace entièrement les bibliothèques embarquées. _internal est le dossier
+; des versions antérieures à Ressources (1.2.3 et avant), à supprimer lors de la mise à jour.
 Type: filesandordirs; Name: "{app}\_internal"
+Type: filesandordirs; Name: "{app}\Ressources"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

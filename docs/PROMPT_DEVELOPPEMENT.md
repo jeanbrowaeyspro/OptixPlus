@@ -297,6 +297,7 @@ Il est repris aux sections 7.1 à 7.4. On y ajoute les points transverses :
   - CPU au repos (cible : environ 0 % hors événement) ;
   - taille de l'installateur ;
   - temps de démarrage.
+- **Forme du paquet installé** (consignes de Jean) : dans `dist\OptixPlus\`, seul l'exécutable est à la racine, tout le reste est dans `Ressources\` (`contents_directory` du `.spec`, jamais `_internal`). Le runtime Visual C++ de PySide6 (`MSVCP140*`, `VCRUNTIME140*`, `CONCRT140`) est copié à la racine de `Ressources\`. L'installateur supprime le `_internal` des anciennes installations et nettoie `Ressources` avant de copier. `tools/build.py` essaie ensuite le paquet (dossier et portable) : copié dans un dossier temporaire, lancé hors écran (`QT_QPA_PLATFORM=offscreen`), il doit rester vivant quelques secondes, avoir créé ses réglages et son journal, sans erreur.
 - Pour vérifier l'exe : le lancer, puis `taskkill /IM OptixPlus.exe /F` si besoin.
 
 ## 13. Phases de livraison

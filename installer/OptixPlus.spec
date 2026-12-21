@@ -22,6 +22,21 @@ SRC = os.path.join(ROOT, "src")
 PACKAGE = os.path.join(SRC, "optixplus")
 BUILD = os.path.join(ROOT, "build")
 
+# Runtime Visual C++ de PySide6, copié à la racine du paquet : l'application ne dépend plus
+# de celui que le poste possède (mesure défensive, cf. skill pyinstaller-dependances-windows).
+RUNTIME_MSVC = (
+    "MSVCP140.dll", "MSVCP140_1.dll", "MSVCP140_2.dll", "MSVCP140_CODECVT_IDS.dll",
+    "CONCRT140.dll", "VCRUNTIME140.dll", "VCRUNTIME140_1.dll",
+)
+
+
+def runtime_msvc():
+    import PySide6
+
+    folder = os.path.dirname(PySide6.__file__)
+    return [(os.path.join(folder, name), ".") for name in RUNTIME_MSVC if os.path.exists(os.path.join(folder, name))]
+
+
 EXCLUDED_QT = [
     "PySide6.Qt3DAnimation", "PySide6.Qt3DCore", "PySide6.Qt3DExtras",
     "PySide6.Qt3DInput", "PySide6.Qt3DLogic", "PySide6.Qt3DRender",
@@ -47,7 +62,7 @@ EXCLUDED_OTHER = [
 a = Analysis(
     [os.path.join(ROOT, "installer", "entry.py")],
     pathex=[SRC],
-    binaries=[],
+    binaries=runtime_msvc(),
     # Ressources dans le paquet lui-même : paths.resource_path() les retrouve au même
     # endroit relatif, avec ou sans PyInstaller.
     datas=[
@@ -114,6 +129,6 @@ if PORTABLE:
     # Un seul fichier, décompressé à chaque lancement : la version portable.
     exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name=PORTABLE, runtime_tmpdir=None, **COMMON)
 else:
-    # Dossier « onedir » : la version installée.
-    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="OptixPlus", **COMMON)
+    # Dossier « onedir » : la version installée. Seul l'exécutable à la racine, tout le reste dans Ressources\ (et non _internal\).
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="OptixPlus", contents_directory="Ressources", **COMMON)
     coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, upx_exclude=[], name="OptixPlus")

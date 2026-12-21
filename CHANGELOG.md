@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les ve
 - Les erreurs de démarrage sont écrites dans `demarrage-AAAAMMJJ.log` (même dossier) même quand le journal normal n'a pas pu s'ouvrir, et le journal est actif dès les premières lignes du démarrage. Les erreurs des autres fils, celles des destructeurs et les messages de Qt sont désormais journalisés (boîte d'erreur seulement pour le fil de l'interface).
 
 ### Modifié
+- Dossier de l'application installée : seul `OptixPlus.exe` reste à la racine, les bibliothèques sont dans `Ressources\` (et non plus `_internal\`, supprimé à la mise à jour). Le runtime Visual C++ de Qt est livré avec l'application.
 - Journal de l'application : un fichier par jour (`optixplus-AAAAMMJJ.log`) conservé 14 jours, dans `%LOCALAPPDATA%\OptixPlus\logs` (et non plus dans `%APPDATA%`). Chaque ligne porte l'heure à la milliseconde, le niveau, le fil, le logger et la fonction, avec l'exception complète. Les phases (démarrage, traitements longs) sont journalisées avec leur durée. La désinstallation propose aussi de supprimer ce dossier.
 
 ## [1.2.3] - 2026-11-04
