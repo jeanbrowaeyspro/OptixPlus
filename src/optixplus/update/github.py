@@ -61,11 +61,6 @@ class Version:
             raise ValueError(f"version invalide : {text!r}")
         return cls(int(match.group(1)), int(match.group(2)), int(match.group(3) or 0))
 
-    @property
-    def is_test(self) -> bool:
-        """Version d'essai (``X.Y.n``, n > 0)."""
-        return self.patch != 0
-
     def _key(self) -> tuple[int, int, int]:
         return (self.major, self.minor, self.patch)
 

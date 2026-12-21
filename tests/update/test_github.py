@@ -33,7 +33,6 @@ def test_version_parsing():
     assert str(Version.parse("v1.2.3")) == "1.2.3"
     assert str(Version.parse("1.3.0")) == "1.3"
     assert Version.parse("1.3") == Version.parse("v1.3.0")
-    assert Version.parse("1.2.4").is_test and not Version.parse("1.3").is_test
     for invalid in ("1", "1.2.3-rc1", "1.2.3.4"):
         with pytest.raises(ValueError):
             Version.parse(invalid)

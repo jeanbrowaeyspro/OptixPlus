@@ -1,6 +1,7 @@
 """Nouveautés : lecture du ``CHANGELOG.md`` embarqué, découpé par version.
 
-Sans Qt. Format « Keep a Changelog » : une section ``## [X.Y.n]`` (essai) ou ``## [X.Y]`` (livraison) par version, et
+Sans Qt. Format "Keep a Changelog" : une section ``## [X.Y.n]`` (essai) ou ``## [X.Y]`` / ``## [X.Y.0]`` (livraison)
+par version, et
 ``## [Non publié]`` pour ce qui n'est pas encore sorti.
 """
 
@@ -21,7 +22,7 @@ _HEADING = re.compile(r"^##\s+\[(?P<title>[^\]]+)\](?:\s*[-–—]\s*(?P<date>.+
 
 @dataclass(frozen=True)
 class Section:
-    title: str  # « 1.2.4 », « 1.3 » ou « Non publié »
+    title: str  # "1.3.1", "1.3", "1.3.0" ou "Non publié"
     date: str
     body: str
 
@@ -96,3 +97,11 @@ def news_since(sections: list[Section], last_seen: str, current: str) -> list[Se
     if not chosen:
         chosen = [s for s in sections if s.version is None][:1]
     return chosen
+
+
+def is_new_version(last_seen: str, current: str) -> bool:
+    """La version courante diffère-t-elle de la dernière vue ? ``1.3`` et ``1.3.0`` sont la même."""
+    try:
+        return Version.parse(last_seen) != Version.parse(current)
+    except ValueError:
+        return last_seen != current
