@@ -2,7 +2,7 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). À partir de 1.2.4 : versions d'essai `X.Y.n` (préversions), livraisons `X.Y`.
 
-## [1.2.4]
+## [1.3] - 2026-12-21
 
 ### Ajouté
 - Paramètres › Mises à jour : la case "Inclure les versions d'essai" (décochée par défaut) propose aussi les versions d'essai. La recherche ne lit plus que la dernière version en ligne et compare les numéros indice par indice (1.3 < 1.3.1 < 1.3.2 < 1.4).
