@@ -45,9 +45,18 @@ def data_dir() -> Path:
 
 
 @cache
+def local_data_dir() -> Path:
+    """``%LOCALAPPDATA%\\OptixPlus``, créé au premier appel : données propres au poste (journaux)."""
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    path = Path(base) / APP_NAME
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+@cache
 def log_dir() -> Path:
-    """Dossier des journaux de l'application."""
-    path = data_dir() / "logs"
+    """Dossier des journaux de l'application : ``%LOCALAPPDATA%\\OptixPlus\\logs``."""
+    path = local_data_dir() / "logs"
     path.mkdir(parents=True, exist_ok=True)
     return path
 

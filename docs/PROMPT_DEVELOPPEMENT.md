@@ -127,6 +127,10 @@ Le mode est détecté au démarrage, dans cet ordre : argument `--decouverte` ou
 - Barre d'outils contextuelle : elle affiche les actions du module actif, avec le même style pour tous.
 - Barre d'état commune : état de la surveillance, messages du module actif, version.
 - **Journal** commun : un dock rangé dans le menu Affichage (Ctrl+J), branché sur `optixplus.*`.
+  - Fichier de journal (décision de Jean, conforme à ses consignes des outils logiciels) : un fichier par jour `optixplus-AAAAMMJJ.log` dans `%LOCALAPPDATA%\OptixPlus\logs`, 14 jours conservés, une ligne par événement avec heure à la milliseconde, niveau, fil, logger et fonction, exception complète.
+  - Mesure de phase (`common/timing.py`) : début, fin et durée en ms, même sur exception, posée sur le démarrage jusqu'à la fenêtre prête et sur chaque traitement long (`TaskWorker`).
+  - Filet global : exceptions du fil de l'interface, des autres fils et non levables, messages de Qt, journalisés ; la boîte d'erreur n'est affichée que depuis le fil de l'interface.
+  - Un échec de démarrage avant le journal du paquet est écrit par le script d'entrée de l'exécutable dans le même dossier (`demarrage-AAAAMMJJ.log`).
 - **Page d'accueil** :
   - tuiles des 4 outils ;
   - état de la surveillance, avec un interrupteur ;

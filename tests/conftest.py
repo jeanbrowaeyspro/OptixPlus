@@ -18,6 +18,7 @@ from pathlib import Path
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 _APPDATA = tempfile.mkdtemp(prefix="optixplus-tests-")
 os.environ["APPDATA"] = _APPDATA
+os.environ["LOCALAPPDATA"] = _APPDATA  # journaux : jamais dans le vrai %LOCALAPPDATA%
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))

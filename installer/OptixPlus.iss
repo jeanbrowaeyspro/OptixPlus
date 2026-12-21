@@ -212,6 +212,9 @@ begin
     DataDir := ExpandConstant('{userappdata}\{#AppName}');
     if DirExists(DataDir) and not UninstallSilent() then
       if MsgBox(FmtMessage(CustomMessage('DeleteSettings'), [DataDir]), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
-        DelTree(DataDir, True, True, True);
+        begin
+          DelTree(DataDir, True, True, True);
+          DelTree(ExpandConstant('{localappdata}\{#AppName}'), True, True, True);
+        end;
   end;
 end;

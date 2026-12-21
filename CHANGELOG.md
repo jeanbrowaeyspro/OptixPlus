@@ -4,6 +4,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les ve
 
 ## [Non publié]
 
+### Modifié
+- Journal de l'application : un fichier par jour (`optixplus-AAAAMMJJ.log`) conservé 14 jours, dans `%LOCALAPPDATA%\OptixPlus\logs` (et non plus dans `%APPDATA%`). Chaque ligne porte l'heure à la milliseconde, le niveau, le fil, le logger et la fonction, avec l'exception complète. Les phases (démarrage, traitements longs) sont journalisées avec leur durée. La désinstallation propose aussi de supprimer ce dossier.
+
 ## [1.2.3] - 2026-11-04
 
 ### Corrigé

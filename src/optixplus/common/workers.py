@@ -20,6 +20,7 @@ from typing import Any
 from PySide6.QtCore import QDeadlineTimer, QObject, QThread, Signal
 
 from .progress import CancelCheck, Cancelled, Progress, ProgressCallback
+from .timing import timed
 
 log = logging.getLogger("optixplus.workers")
 
@@ -50,7 +51,8 @@ class TaskWorker(QThread):
 
     def run(self) -> None:
         try:
-            result = self._fn(self._report, self.is_cancel_requested)
+            with timed(f"Traitement {getattr(self._fn, '__qualname__', type(self._fn).__name__)}", log):
+                result = self._fn(self._report, self.is_cancel_requested)
         except Cancelled:
             self.cancelled.emit()
         except Exception as exc:  # le moteur peut lever n'importe quoi : on relaie
