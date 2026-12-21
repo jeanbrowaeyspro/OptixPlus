@@ -27,6 +27,7 @@ from .common.single_instance import SingleInstance
 from .common.theme import install_manager
 from .common.timing import timed
 from .shell.context import LaunchMode
+from .update import changelog
 from .version import APP_ID, APP_NAME, ORGANIZATION, __version__, is_portable
 
 log = logging.getLogger("optixplus.app")
@@ -187,7 +188,7 @@ def _run(argv: list[str] | None, boot: ExitStack) -> int:
     controller.start_services()
     controller.start_updates()
     # Première ouverture d'une nouvelle version (ou relance après mise à jour) : Nouveautés.
-    controller.whats_new_pending = args.apres_maj or settings.general.last_seen_version != __version__
+    controller.whats_new_pending = args.apres_maj or changelog.is_new_version(settings.general.last_seen_version, __version__)
     app.setQuitOnLastWindowClosed(False)
 
     if not (args.demarrage and controller.tray is not None):

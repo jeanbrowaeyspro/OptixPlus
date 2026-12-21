@@ -31,6 +31,12 @@ def test_changelog_sections_since_last_seen():
     assert "2026-10-01" in sections[1].markdown()
 
 
+def test_new_version_compares_numbers():
+    assert not changelog.is_new_version("1.3", "1.3.0")
+    assert changelog.is_new_version("1.3.0", "1.3.1")
+    assert changelog.is_new_version("", "1.3.1")  # premier lancement
+
+
 def test_embedded_changelog_is_found():
     assert changelog.changelog_path() is not None
     assert changelog.load()

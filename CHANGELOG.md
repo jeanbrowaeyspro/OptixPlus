@@ -1,6 +1,11 @@
 # Nouveautés
 
-Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). À partir de 1.2.4 : versions d'essai `X.Y.n` (préversions), livraisons `X.Y` ou `X.Y.0`.
+Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). À partir de 1.3.0 : versions d'essai `X.Y.n` (préversions), livraisons `X.Y` ou `X.Y.0`.
+
+## [1.3.1]
+
+### Corrigé
+- Nouveautés : la fenêtre ne s'ouvre plus au démarrage quand seule l'écriture du numéro a changé (1.3 et 1.3.0 sont la même version).
 
 ## [1.3.0] - 2026-12-21
 
