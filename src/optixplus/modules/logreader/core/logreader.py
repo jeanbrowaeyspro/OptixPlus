@@ -26,7 +26,7 @@ import os
 from ctypes import wintypes
 from dataclasses import dataclass, field
 
-from .logparser import LogEntry, decode_line, parse_line
+from .logparser import LogEntry, decode_line, parse_lines
 
 GENERIC_READ = 0x80000000
 FILE_SHARE_READ = 0x00000001
@@ -117,6 +117,9 @@ class LogFollower:
         #: rotation à la première interrogation.
         self._signature_len = 0
         self._next_index = start_index
+        #: Une entrée a déjà été lue dans ce fichier : une ligne hors format en tête d'un
+        #: nouveau lot en est la suite.
+        self._after_entry = False
 
     # ------------------------------------------------------------------ état
 
@@ -130,6 +133,7 @@ class LogFollower:
         self._pending = b""
         self._signature = b""
         self._signature_len = 0
+        self._after_entry = False
         if start_index is not None:
             self._next_index = start_index
 
@@ -143,12 +147,9 @@ class LogFollower:
     # ------------------------------------------------------------- lecture
 
     def _parse(self, raw_lines: list[bytes]) -> list[LogEntry]:
-        entries = []
-        for raw in raw_lines:
-            entry = parse_line(decode_line(raw), self._next_index)
-            if entry is not None:
-                entries.append(entry)
-                self._next_index += 1
+        entries = parse_lines((decode_line(raw) for raw in raw_lines), self._next_index, self._after_entry)
+        self._next_index += sum(1 for e in entries if not e.continues)
+        self._after_entry = self._after_entry or bool(entries)
         return entries
 
     def read_all(self) -> PollResult:
@@ -203,6 +204,7 @@ class LogFollower:
         """Relit le fichier entier après une rotation, sans rouvrir la poignée."""
         handle.seek(0)
         data = handle.read()
+        self._after_entry = False  # nouveau fichier : rien à quoi rattacher sa première ligne
         self._offset = len(data)
         self._capture_signature(data)
         lines, self._pending = split_complete_lines(data)
@@ -220,14 +222,7 @@ def read_file(path: str, start_index: int = 0) -> tuple[list[LogEntry], str]:
     except OSError as exc:
         return [], str(exc)
 
-    entries = []
-    index = start_index
-    for raw in data.split(b"\n"):
-        entry = parse_line(decode_line(raw), index)
-        if entry is not None:
-            entries.append(entry)
-            index += 1
-    return entries, ""
+    return parse_lines((decode_line(raw) for raw in data.split(b"\n")), start_index), ""
 
 
 def archive_paths(log_dir: str, current_filename: str, count: int = 4) -> list[str]:

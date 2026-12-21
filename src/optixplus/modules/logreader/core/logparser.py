@@ -3,11 +3,17 @@
 Le format est stable : sept champs séparés par des points-virgules, une entrée
 par ligne. Les tabulations à l'intérieur des champs « message » et « détails »
 tiennent lieu de sauts de ligne (listes de jetons de licence, stack dumps).
+
+Une ligne hors format qui suit une entrée (suite d'un message écrit sur plusieurs
+lignes : pile d'appels, texte d'une exception) est rattachée à cette entrée, à la fin de
+son message après une tabulation (``parse_lines``) ; seule une ligne hors format sans
+entrée avant elle reste une entrée à part.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -45,6 +51,18 @@ class LogEntry:
     #: Indice de la règle de surlignage retenue (-1 = aucune), calculé par
     #: :class:`app.highlight.Highlighter` et mis à jour quand les règles changent.
     highlight_index: int = -1
+    #: Suite de la dernière entrée d'un lot précédent (lecture en direct) : à rattacher à
+    #: cette entrée par le modèle, pas à afficher comme une ligne.
+    continues: bool = False
+
+    @property
+    def out_of_format(self) -> bool:
+        return not self.timestamp_text
+
+    def append_continuation(self, other: LogEntry) -> None:
+        """Ajoute le texte d'une ligne hors format à la fin du message (après une tabulation)."""
+        self.message = f"{self.message}\t{other.message}"
+        self.search_text = f"{self.search_text}\t{other.search_text}"
 
     @property
     def raw(self) -> str:
@@ -123,3 +141,28 @@ def parse_line(text: str, index: int) -> LogEntry | None:
     )
     entry.search_text = text.lower()
     return entry
+
+
+def parse_lines(texts: Iterable[str], start_index: int, after_entry: bool = False) -> list[LogEntry]:
+    """Entrées de plusieurs lignes, les lignes hors format rattachées à l'entrée qui les précède.
+
+    ``after_entry`` : une entrée a déjà été lue avant ces lignes (lot précédent) ; une ligne hors
+    format en tête est alors renvoyée marquée ``continues`` (sans numéro de ligne à elle).
+    Les numéros (``index``) se suivent à partir de ``start_index``, entrées rattachées non comptées.
+    """
+    entries: list[LogEntry] = []
+    index = start_index
+    for text in texts:
+        entry = parse_line(text, index)
+        if entry is None:
+            continue
+        if entry.out_of_format and (entries or after_entry):
+            if entries:
+                entries[-1].append_continuation(entry)
+            else:
+                entry.continues = True
+                entries.append(entry)
+            continue
+        entries.append(entry)
+        index += 1
+    return entries

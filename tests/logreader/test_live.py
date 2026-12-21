@@ -81,3 +81,11 @@ def test_following_resumes_after_an_outage(tab, log_dir):
     write_log(current, [line(i) for i in range(41, 45)])
     assert wait_for(lambda: tab.model.rowCount() == INITIAL + 4)
     assert _bottom(tab) == "Evenement 44"
+
+
+def test_continuation_line_is_attached_to_the_last_row(tab, log_dir):
+    rows = tab.model.rowCount()
+    write_log(log_dir / LOG_NAME, ["   at Foo.Bar()\r\n"])
+    assert wait_for(lambda: "at Foo.Bar()" in _bottom(tab))
+    assert tab.model.rowCount() == rows  # pas de ligne en plus
+    assert _bottom(tab).startswith(f"Evenement {INITIAL}")

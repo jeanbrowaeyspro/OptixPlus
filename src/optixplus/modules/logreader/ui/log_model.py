@@ -248,6 +248,9 @@ class LogTableModel(QAbstractTableModel):
         self.countChanged.emit()
 
     def append_entries(self, entries: list) -> None:
+        if entries and entries[0].continues:
+            self._continue_last(entries[0])
+            entries = entries[1:]
         if not entries:
             return
         for entry in entries:
@@ -261,6 +264,18 @@ class LogTableModel(QAbstractTableModel):
         self.endInsertRows()
         self._trim()
         self.countChanged.emit()
+
+    def _continue_last(self, continuation) -> None:
+        """Rattache la suite d'un message (ligne hors format d'un nouveau lot) à la dernière entrée."""
+        if not self._entries:
+            continuation.continues = False  # rien avant elle (lignes élaguées) : ligne à part
+            self.append_entries([continuation])
+            return
+        last = self._entries[-1]
+        last.append_continuation(continuation)
+        self._highlighter.apply([last])
+        row = len(self._entries) - 1
+        self.dataChanged.emit(self.index(row, 0), self.index(row, self.columnCount() - 1))
 
     def _trim(self) -> None:
         """Élague les lignes les plus anciennes au-delà de la limite configurée."""
