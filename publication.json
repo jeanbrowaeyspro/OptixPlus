@@ -17,6 +17,7 @@
   "titre": "OptixPlus {numero}",
   "confidentialite": {
     "termes": "%USERPROFILE%\\.optixplus\\termes-prives.txt",
+    "termesVariable": "OPTIXPLUS_TERMES_PRIVES",
     "motifs": ["\\bLbl_"],
     "ip": true,
     "exclure": []
