@@ -1,4 +1,4 @@
-"""Tableau des contrôles du projet (onglet « Project checks » de Link Checker)."""
+"""Tableau des contrôles du projet (onglet "Project checks" de Link Checker)."""
 
 from __future__ import annotations
 

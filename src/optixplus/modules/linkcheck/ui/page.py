@@ -165,7 +165,7 @@ class LinkCheckPage(QWidget):
         return detail
 
     def _tab_page(self, combo: QComboBox, table: LinkTable, detail: QPlainTextEdit) -> QSplitter:
-        """Onglet : ligne « Afficher [filtre] », puis tableau et détail séparés par un splitter."""
+        """Onglet : ligne "Afficher [filtre]", puis tableau et détail séparés par un splitter."""
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 8, 0, 0)

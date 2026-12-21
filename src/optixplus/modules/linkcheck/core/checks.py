@@ -1,4 +1,4 @@
-"""Contrôles du projet (onglet « Project checks » de Link Checker), sans Qt.
+"""Contrôles du projet (onglet "Project checks" de Link Checker), sans Qt.
 
 Défauts que FT Optix ne signale pas, ou mal (rubriques des pièges Optix connus) :
 

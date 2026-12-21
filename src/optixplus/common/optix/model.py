@@ -25,7 +25,7 @@ Résolution des chemins (``resolve``) : un pointeur (``NodePointer``, ``Alias``�
 est un chemin absolu fixe est suivi ; un alias ``{Nom}`` est cherché parmi les ancêtres de
 l'origine (nœud ``Nom``, sinon nœud unique de ce nom dans le projet), ``{Window}`` est la
 fenêtre qui contient l'origine, sinon la seule fenêtre du projet. Ce qui reste inconnu sans
-exécution (``{Session}``, ``{Item}``, pointeur sans valeur fixe…) est « non vérifiable », de
+exécution (``{Session}``, ``{Item}``, pointeur sans valeur fixe…) est "non vérifiable", de
 même qu'un chemin qui échoue **après** un pointeur ou un alias suivi (sa valeur peut changer à
 l'exécution).
 """
@@ -172,7 +172,7 @@ class OptixProject:
 
     def load(self, progress: ProgressCallback | None = None, cancel: CancelCheck | None = None) -> Self:
         """Charge tous les fichiers inclus. Les inclusions (``File:``) sont mises en file et
-        chargées ensuite : le total affiché est « chargés + en attente », donc exact.
+        chargées ensuite : le total affiché est "chargés + en attente", donc exact.
 
         Un fichier inclus absent ou illisible est relevé dans ``anomalies`` et le chargement
         continue ; le YAML racine illisible lève ``ProjectError``."""

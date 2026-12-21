@@ -1,4 +1,4 @@
-"""Contrôles du projet de Link Checker (onglet « Project checks ») et valeurs fixes de pointeur."""
+"""Contrôles du projet de Link Checker (onglet "Project checks") et valeurs fixes de pointeur."""
 
 from __future__ import annotations
 

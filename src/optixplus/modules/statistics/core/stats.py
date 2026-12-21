@@ -32,8 +32,8 @@ sous un tag (propriété, ``@Value``) utilise ce tag.
   ; tous les tags qu'elle peut viser sont marqués utilisés et le total est signalé approximatif (« ≈ »).
   Choix : mieux vaut un peu trop de tags utilisés qu'un tag réellement lu déclaré inutile.
 - Un accès par NetLogic C# : les chemins de tags écrits dans les chaînes des ``.cs`` de
-  ``ProjectFiles/NetSolution`` (``common.optix.netsolution``) marquent leurs tags « utilisés par NetLogic
-  (probable) », comptés à part (``tags_netlogic``) ; une partie calculée du chemin (``{index}``) vaut
+  ``ProjectFiles/NetSolution`` (``common.optix.netsolution``) marquent leurs tags "utilisés par NetLogic
+  (probable)", comptés à part (``tags_netlogic``) ; une partie calculée du chemin (``{index}``) vaut
   n'importe quel nom. Sans code C# (runtime déployé), un avertissement indique que ces accès ne sont pas vus.
 - Inutilisés = synchronisés − utilisés − utilisés par NetLogic.
 
@@ -623,7 +623,7 @@ def _mark_used(
     index: dict[str, tuple[StationStats, bool]],
     code_refs: set[str] = frozenset(),
 ) -> None:
-    """Calcule les tags utilisés (voir « Tags utilisés » en tête de module) ; une passe sur les références.
+    """Calcule les tags utilisés (voir "Tags utilisés" en tête de module) ; une passe sur les références.
 
     ``code_refs`` : chemins cités dans le code C# des NetLogic, comptés à part (``tags_netlogic``)."""
     if not index:
