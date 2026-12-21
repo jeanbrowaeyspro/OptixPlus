@@ -3,6 +3,12 @@
 Le chargement de l'arbre (``Node``, ``OptixProject``) est dans ``common.optix.model`` ;
 ce module y ajoute ce qui est propre aux liens (suggestions, ``find_broken_links``) et
 ré-exporte les noms du modèle pour les appelants existants.
+
+Deux sortes de liens sont contrôlées :
+- les ``DynamicLink`` (chemin absolu ou relatif) ;
+- les **valeurs fixes de pointeur** (``DataType`` ``NodeId`` / ``NodePointer`` / ``VariablePointer``)
+  écrites en chemin absolu : un pointeur vers un nœud absent empêche l'ouverture du projet dans
+  FT Optix Studio, il est donc classé **bloquant** (``BrokenLink.pointer``).
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ from ....common.optix.model import (  # noqa: F401
     POINTER_DATATYPES,
     POINTER_TYPES,
     REASON_ABOVE_ROOT,
+    REASON_INDEX,
     REASON_MISSING,
     SKIP_ALIAS,
     SKIP_BUILTIN,
@@ -46,6 +53,13 @@ class BrokenLink:
     detail: str  # segment introuvable, ou nom du projet étranger
     screen: str  # écran ou zone
     suggestions: list[str] = field(default_factory=list)
+    #: Valeur fixe d'un pointeur (et non un DynamicLink) : bloque l'ouverture du projet dans Studio.
+    #: ``owner_path`` est alors le chemin du pointeur lui-même, ``prop`` son nom.
+    pointer: bool = False
+
+    @property
+    def blocking(self) -> bool:
+        return self.pointer
 
 
 @dataclass
@@ -54,6 +68,7 @@ class LinkStats:
     alias: int = 0
     pointer: int = 0
     builtin: int = 0
+    pointers: int = 0  # valeurs fixes de pointeur vérifiées (chemin absolu trouvé)
 
     @property
     def unverifiable(self) -> int:
@@ -63,10 +78,16 @@ class LinkStats:
 def reason_label(link: BrokenLink) -> str:
     """Libellé traduit de la raison d'un lien cassé."""
     if link.reason == REASON_FOREIGN:
-        return tr("Points to another project: {name}").format(name=link.detail)
-    if link.reason == REASON_ABOVE_ROOT:
-        return tr("Goes above the root")
-    return tr("Segment not found: {segment}").format(segment=link.detail)
+        text = tr("Points to another project: {name}").format(name=link.detail)
+    elif link.reason == REASON_ABOVE_ROOT:
+        text = tr("Goes above the root")
+    elif link.reason == REASON_INDEX:
+        text = tr("Index out of range: {segment}").format(segment=link.detail)
+    else:
+        text = tr("Segment not found: {segment}").format(segment=link.detail)
+    if link.pointer:
+        return tr("Fixed pointer, blocks opening in Studio. {reason}").format(reason=text)
+    return text
 
 
 class OptixProject(model.OptixProject):
@@ -78,6 +99,15 @@ class OptixProject(model.OptixProject):
         if match and match.group(1) != self.name and match.group(1) not in BUILTIN_PROJECT_ROOTS:
             return match.group(1)
         return None
+
+    def system_object(self, target: str) -> bool:
+        """Chemin absolu vers un objet du runtime hors du projet (``/Objects/CoreContext``…), et non vers
+        un autre projet : un autre projet se reconnaît à un premier dossier qui existe aussi dans celui-ci."""
+        match = re.match(r"^/Objects/([^/]+)(?:/([^/@]+))?", target)
+        if match is None or match.group(1) == self.name:
+            return False
+        root = self.objects.children.get(self.name)
+        return root is None or match.group(2) is None or match.group(2) not in root.children
 
     def suggest(self, target: str, origin: Node | None, limit: int = 3) -> list[str]:
         """Candidats portant le même nom que le dernier segment de la cible, du plus au moins probable."""
@@ -121,13 +151,30 @@ class OptixProject(model.OptixProject):
             if i % 5000 == 0:
                 check_cancel(cancel)
                 report(progress, phase, "", i, total)
-            if node.type != "DynamicLink" or not isinstance(node.value, str) or node.parent is None:
+            if not isinstance(node.value, str) or node.parent is None:
                 continue
-            origin = node.parent
+            pointer = node.type != "DynamicLink"
+            if pointer:
+                # Valeur fixe d'un pointeur : seul un chemin absolu est vérifiable.
+                if (
+                    not self.is_pointer(node)
+                    or not node.value.startswith("/")
+                    or "{" in node.value
+                    or self.system_object(node.value)
+                ):
+                    continue
+                origin = node
+            else:
+                origin = node.parent
             target, code, detail = self.resolve(node.value, origin)
             if target is not None:
-                stats.resolved += 1
+                if pointer:
+                    stats.pointers += 1
+                else:
+                    stats.resolved += 1
                 continue
+            if pointer and code in (SKIP_ALIAS, SKIP_POINTER, SKIP_BUILTIN):
+                continue  # pointeur vers un objet interne ou à travers un autre pointeur : non compté
             if code == SKIP_ALIAS:
                 stats.alias += 1
                 continue
@@ -152,7 +199,8 @@ class OptixProject(model.OptixProject):
                     reason=code,
                     detail=detail,
                     screen=self.screen_of(origin),
-                    suggestions=self.suggest(node.value, origin),
+                    suggestions=self.suggest(node.value, None if pointer else origin),
+                    pointer=pointer,
                 )
             )
         report(progress, phase, "", total, total)

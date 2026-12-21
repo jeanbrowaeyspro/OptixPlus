@@ -2,7 +2,8 @@
 
 Reprend l'interface d'origine. Analyse **et corrections** tournent en arrière-plan
 (``TaskWorker``) ; l'analyse est annulable. Les actions sont dans la barre d'actions de
-l'outil.
+l'outil. Deux onglets : les liens cassés (seuls concernés par les corrections) et les
+contrôles du projet (``core.checks``, en lecture seule).
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QSplitter,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -34,17 +36,36 @@ from ....common.progress import Progress
 from ....common.widgets import ElidedLabel
 from ....common.workers import TaskWorker
 from ..core import fixer
-from ..core.project import REASON_ABOVE_ROOT, REASON_FOREIGN, REASON_MISSING, BrokenLink, analyse, reason_label
+from ..core.checks import ERROR, Issue, analyse_with_checks, issue_label, severity_label
+from ..core.project import (
+    REASON_ABOVE_ROOT,
+    REASON_FOREIGN,
+    REASON_INDEX,
+    REASON_MISSING,
+    BrokenLink,
+    reason_label,
+)
+from .issues import IssuesModel, category_filter
+from .issues import COLUMN_WIDTHS as ISSUE_WIDTHS
 from .table import LinksModel, LinkTable
 
 log = logging.getLogger("optixplus.linkcheck")
 
 STUDIO_PROCESS = "FTOptixStudio.exe"
-FILTERS = (None, REASON_FOREIGN, REASON_MISSING, REASON_ABOVE_ROOT)
+FILTER_POINTERS = "pointers"  # valeurs fixes de pointeur, quelle que soit la raison
+FILTERS = (None, REASON_FOREIGN, REASON_MISSING, REASON_ABOVE_ROOT, REASON_INDEX, FILTER_POINTERS)
+TAB_LINKS, TAB_CHECKS = 0, 1
 
 
 def filter_labels() -> list[str]:
-    return [tr("All broken links"), tr("Pointing to another project"), tr("Segment not found"), tr("Going above the root")]
+    return [
+        tr("All broken links"),
+        tr("Pointing to another project"),
+        tr("Segment not found"),
+        tr("Going above the root"),
+        tr("Index out of range"),
+        tr("Fixed pointers (block opening in Studio)"),
+    ]
 
 
 class LinkCheckPage(QWidget):
@@ -53,6 +74,7 @@ class LinkCheckPage(QWidget):
         self._context = context
         self.project = None
         self.broken: list[BrokenLink] = []
+        self.issues: list[Issue] = []
         self.stats = None
         self._worker: TaskWorker | None = None
         self._worker_kind = ""
@@ -78,14 +100,8 @@ class LinkCheckPage(QWidget):
         row.addWidget(browse)
         outer.addLayout(row)
 
-        # ---- filtre et synthèse -----------------------------------------------------------
+        # ---- synthèse --------------------------------------------------------------------
         row = QHBoxLayout()
-        row.addWidget(QLabel(tr("Show")))
-        self.filter = QComboBox()
-        self.filter.addItems(filter_labels())
-        self.filter.currentIndexChanged.connect(self.fill)
-        row.addWidget(self.filter)
-        row.addSpacing(16)
         self.summary = QLabel(tr("Choose a project, then Analyse. Close FT Optix Studio before any fix."))
         self.summary.setProperty("muted", True)
         self.summary.setWordWrap(True)
@@ -109,25 +125,71 @@ class LinkCheckPage(QWidget):
         row.addWidget(self.progress_row, 1)
         outer.addLayout(row)
 
-        # ---- tableau et détail ---------------------------------------------------------------
-        self.splitter = QSplitter(Qt.Orientation.Vertical)
-        # Poignée sans trait visible, un peu d'air entre tableau et détail, toujours déplaçable.
-        self.splitter.setProperty("cards", True)
-        self.splitter.setHandleWidth(6)
+        # ---- onglets : liens cassés, contrôles du projet --------------------------------------
+        self.tabs = QTabWidget()
+        outer.addWidget(self.tabs, 1)
+
+        # Liens cassés : filtre, tableau et détail.
+        self.filter = QComboBox()
+        self.filter.addItems(filter_labels())
+        self.filter.currentIndexChanged.connect(self.fill)
         self.model = LinksModel(self)
         self.table = LinkTable()
         self.table.setModel(self.model)
         self.table.selectionModel().selectionChanged.connect(self.show_detail)
         self.table.doubleClicked.connect(lambda _i: self.fix_manual())
-        self.detail = QPlainTextEdit()
-        self.detail.setReadOnly(True)
-        self.detail.setMaximumBlockCount(200)
-        self.splitter.addWidget(self.table)
-        self.splitter.addWidget(self.detail)
-        self.splitter.setSizes([560, 150])
-        outer.addWidget(self.splitter, 1)
+        self.detail = self._detail_box()
+        self.splitter = self._tab_page(self.filter, self.table, self.detail)
+
+        # Contrôles du projet : filtre par contrôle, tableau et détail.
+        self.issue_filter = QComboBox()
+        self.issue_filter.addItems([label for _code, label in category_filter()])
+        self.issue_filter.currentIndexChanged.connect(self.fill_issues)
+        self.issue_model = IssuesModel(self)
+        self.issue_table = LinkTable(widths=ISSUE_WIDTHS)
+        self.issue_table.setModel(self.issue_model)
+        self.issue_table.selectionModel().selectionChanged.connect(self.show_issue_detail)
+        self.issue_detail = self._detail_box()
+        self.issue_splitter = self._tab_page(self.issue_filter, self.issue_table, self.issue_detail)
+        self._update_tab_titles()
 
         self._build_actions()
+        self.tabs.currentChanged.connect(self._on_tab_changed)
+        self._update_actions()
+
+    @staticmethod
+    def _detail_box() -> QPlainTextEdit:
+        detail = QPlainTextEdit()
+        detail.setReadOnly(True)
+        detail.setMaximumBlockCount(200)
+        return detail
+
+    def _tab_page(self, combo: QComboBox, table: LinkTable, detail: QPlainTextEdit) -> QSplitter:
+        """Onglet : ligne « Afficher [filtre] », puis tableau et détail séparés par un splitter."""
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 8, 0, 0)
+        row = QHBoxLayout()
+        row.addWidget(QLabel(tr("Show")))
+        row.addWidget(combo)
+        row.addStretch(1)
+        layout.addLayout(row)
+        splitter = QSplitter(Qt.Orientation.Vertical)
+        # Poignée sans trait visible, un peu d'air entre tableau et détail, toujours déplaçable.
+        splitter.setProperty("cards", True)
+        splitter.setHandleWidth(6)
+        splitter.addWidget(table)
+        splitter.addWidget(detail)
+        splitter.setSizes([560, 150])
+        layout.addWidget(splitter, 1)
+        self.tabs.addTab(page, "")
+        return splitter
+
+    def _update_tab_titles(self) -> None:
+        self.tabs.setTabText(TAB_LINKS, tr("Broken links ({n})").format(n=len(self.broken)))
+        self.tabs.setTabText(TAB_CHECKS, tr("Project checks ({n})").format(n=len(self.issues)))
+
+    def _on_tab_changed(self, _index: int) -> None:
         self._update_actions()
 
     # ---- actions ---------------------------------------------------------------------------
@@ -149,14 +211,17 @@ class LinkCheckPage(QWidget):
         self.act_folder.triggered.connect(self.open_folder)
 
         # Infobulles : préciser sur quoi porte chaque action (sélection ou tout le projet).
-        self.act_analyse.setToolTip(tr("Analyse the whole project (F5)"))
+        self.act_analyse.setToolTip(tr("Analyse the whole project: broken links and project checks (F5)"))
         self.act_prefix.setToolTip(
             tr("Applies to all links pointing to another project, whatever the selection. The target must exist in this project.")
         )
         self.act_suggestion.setToolTip(tr("Applies only to the selected rows: replaces each target with its first suggestion."))
         self.act_manual.setToolTip(tr("Applies only to the selected rows: replaces their target with the one you enter."))
         self.act_remove.setToolTip(
-            tr("Applies only to the selected rows: removes their dynamic link, the property keeps its static value.")
+            tr(
+                "Applies only to the selected rows of the broken links tab: removes their dynamic link, "
+                "the property keeps its static value. Not available for fixed pointers."
+            )
         )
         self.act_folder.setToolTip(tr("Opens the analysed project folder in the Explorer."))
 
@@ -182,7 +247,7 @@ class LinkCheckPage(QWidget):
         )
         self.act_suggestion.setEnabled(selected and any(b.suggestions for b in self.selected()))
         self.act_manual.setEnabled(selected)
-        self.act_remove.setEnabled(selected)
+        self.act_remove.setEnabled(selected and not any(b.pointer for b in self.selected()))
         self.act_folder.setEnabled(has_project)
 
     # ---- projet -----------------------------------------------------------------------------
@@ -217,7 +282,7 @@ class LinkCheckPage(QWidget):
         if not path:
             QMessageBox.warning(self, tr("Link Checker"), tr("Enter the project folder."))
             return
-        self._start(lambda progress, cancel: analyse(path, progress, cancel), "analyse", self._on_analysed)
+        self._start(lambda progress, cancel: analyse_with_checks(path, progress, cancel), "analyse", self._on_analysed)
         self._analysed_path = path
         self.summary.setText(tr("Analysis in progress…"))
 
@@ -275,13 +340,17 @@ class LinkCheckPage(QWidget):
         self.summary.setText(tr("Analysis cancelled."))
 
     def _on_analysed(self, result) -> None:
-        self.project, self.broken, self.stats = result
+        self.project, self.broken, self.stats, self.issues = result
         recent.add_recent_project(self._context.settings, self.project.folder)
         self._fill_recent()
         self.path.setEditText(self.project.folder)
-        log.info("Analyse de %s : %d lien(s) cassé(s)", self.project.name, len(self.broken))
+        log.info(
+            "Analyse de %s : %d lien(s) cassé(s), %d défaut(s) relevé(s) par les contrôles",
+            self.project.name, len(self.broken), len(self.issues),
+        )
         self._show_summary()
         self.fill()
+        self.fill_issues()
 
     def _show_summary(self) -> None:
         project, stats = self.project, self.stats
@@ -301,17 +370,36 @@ class LinkCheckPage(QWidget):
                 builtin=stats.builtin,
                 broken=len(self.broken),
             )
+            + " "
+            + tr("Project checks: {errors} error(s), {warnings} warning(s).").format(
+                errors=sum(1 for i in self.issues if i.severity == ERROR),
+                warnings=sum(1 for i in self.issues if i.severity != ERROR),
+            )
         )
 
     def fill(self) -> None:
         reason = FILTERS[self.filter.currentIndex()]
-        rows = [b for b in self.broken if reason is None or b.reason == reason]
+        if reason == FILTER_POINTERS:
+            rows = [b for b in self.broken if b.pointer]
+        else:
+            rows = [b for b in self.broken if reason is None or b.reason == reason]
         self.model.set_rows(rows)
         self.detail.clear()
+        self._update_tab_titles()
         self._update_actions()
+
+    def fill_issues(self) -> None:
+        category = category_filter()[self.issue_filter.currentIndex()][0]
+        rows = [i for i in self.issues if category is None or i.category == category]
+        self.issue_model.set_rows(rows, self.project.folder if self.project is not None else "")
+        self.issue_detail.clear()
+        self._update_tab_titles()
 
     # ---- sélection et détail -------------------------------------------------------------------
     def selected(self) -> list[BrokenLink]:
+        """Liens sélectionnés, seulement quand l'onglet des liens cassés est affiché."""
+        if self.tabs.currentIndex() != TAB_LINKS:
+            return []
         model = self.table.selectionModel()
         if model is None:
             return []
@@ -339,6 +427,21 @@ class LinkCheckPage(QWidget):
             self.detail.setPlainText("\n".join(lines))
         elif selection:
             self.detail.setPlainText(tr_n("{n} link selected.", "{n} links selected.", len(selection)).format(n=len(selection)))
+
+    def show_issue_detail(self, *_args) -> None:
+        model = self.issue_table.selectionModel()
+        rows = [i.row() for i in model.selectedRows()] if model is not None else []
+        self.issue_detail.clear()
+        if len(rows) != 1 or rows[0] >= len(self.issue_model.rows):
+            return
+        issue = self.issue_model.rows[rows[0]]
+        lines = [f"{severity_label(issue.severity)} : {issue_label(issue)}"]
+        if issue.path:
+            lines.append(f"{tr('Object')} : {issue.path}")
+        if issue.file:
+            rel = os.path.relpath(issue.file, self.project.folder) if self.project is not None else issue.file
+            lines.append(tr("File: {file} (line {line})").format(file=rel, line=issue.line))
+        self.issue_detail.setPlainText("\n".join(lines))
 
     # ---- corrections -------------------------------------------------------------------------------
     def _confirm_and_apply(self, fixes: list[fixer.Fix], title: str) -> None:
@@ -486,30 +589,41 @@ class LinkCheckPage(QWidget):
         if self.busy:
             return None
         selection_model = self.table.selectionModel()
+        issue_selection = self.issue_table.selectionModel()
         return {
             "path": self.path.currentText(),
             "filter": self.filter.currentIndex(),
-            "result": (self.project, self.broken, self.stats) if self.project is not None else None,
+            "result": (self.project, self.broken, self.stats, self.issues) if self.project is not None else None,
             "selected": sorted(i.row() for i in selection_model.selectedRows()) if selection_model else [],
             "scroll": self.table.verticalScrollBar().value(),
             "splitter": bytes(self.splitter.saveState().toBase64().data()),
+            "tab": self.tabs.currentIndex(),
+            "issue_filter": self.issue_filter.currentIndex(),
+            "issue_selected": sorted(i.row() for i in issue_selection.selectedRows()) if issue_selection else [],
+            "issue_scroll": self.issue_table.verticalScrollBar().value(),
+            "issue_splitter": bytes(self.issue_splitter.saveState().toBase64().data()),
         }
 
     def restore(self, state: dict) -> None:
         self.path.setEditText(state.get("path", ""))
-        self.filter.blockSignals(True)
-        self.filter.setCurrentIndex(state.get("filter", 0))
-        self.filter.blockSignals(False)
+        for combo, key in ((self.filter, "filter"), (self.issue_filter, "issue_filter")):
+            combo.blockSignals(True)
+            combo.setCurrentIndex(state.get(key, 0))
+            combo.blockSignals(False)
+        self.tabs.setCurrentIndex(state.get("tab", TAB_LINKS))
         if state.get("result"):
-            self.project, self.broken, self.stats = state["result"]
+            self.project, self.broken, self.stats, self.issues = state["result"]
             self._show_summary()
             self.fill()
-        selection_model = self.table.selectionModel()
+            self.fill_issues()
         flags = QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows
-        for row in state.get("selected", []):
-            if row < self.model.rowCount():
-                selection_model.select(self.model.index(row, 0), flags)
-        self.table.verticalScrollBar().setValue(state.get("scroll", 0))
-        if state.get("splitter"):
-            self.splitter.restoreState(QByteArray.fromBase64(state["splitter"]))
+        for table, model, prefix in ((self.table, self.model, ""), (self.issue_table, self.issue_model, "issue_")):
+            selection_model = table.selectionModel()
+            for row in state.get(prefix + "selected", []):
+                if row < model.rowCount():
+                    selection_model.select(model.index(row, 0), flags)
+            table.verticalScrollBar().setValue(state.get(prefix + "scroll", 0))
+        for splitter, key in ((self.splitter, "splitter"), (self.issue_splitter, "issue_splitter")):
+            if state.get(key):
+                splitter.restoreState(QByteArray.fromBase64(state[key]))
         self._update_actions()

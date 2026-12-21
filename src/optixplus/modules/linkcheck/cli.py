@@ -14,7 +14,8 @@ from ...common import i18n
 from ...common.i18n import tr
 from ...common.settings import Settings
 from .core import fixer
-from .core.project import ProjectError, analyse, reason_label
+from .core.checks import analyse_with_checks, issue_label, severity_label
+from .core.project import ProjectError, reason_label
 
 
 def main(argv: list[str]) -> int:
@@ -27,7 +28,7 @@ def main(argv: list[str]) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        project, broken, stats = analyse(args.project)
+        project, broken, stats, issues = analyse_with_checks(args.project)
     except ProjectError as exc:
         print(exc)
         return 2
@@ -52,6 +53,16 @@ def main(argv: list[str]) -> int:
         print("    " + tr("File: {file} (line {line})").format(file=os.path.relpath(link.file, project.folder), line=link.line))
         if link.suggestions:
             print(f"    {tr('Suggestion')} : {link.suggestions[0]}")
+    if issues:
+        print()
+        print(tr("Project checks: {n}").format(n=len(issues)))
+    for issue in issues:
+        where = issue.path or os.path.relpath(issue.file, project.folder)
+        print(f"- [{severity_label(issue.severity)}] {where}")
+        print(f"    {issue_label(issue)}")
+        if issue.file:
+            rel = os.path.relpath(issue.file, project.folder)
+            print("    " + tr("File: {file} (line {line})").format(file=rel, line=issue.line))
     if args.fix_prefix:
         fixes, skipped = fixer.propose_prefix_fixes(project, broken)
         for link, target, _code in skipped:

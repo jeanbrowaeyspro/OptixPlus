@@ -64,8 +64,9 @@ class LinksModel(QAbstractTableModel):
 class LinkTable(QTableView):
     """Dernière colonne collée au bord droit, mais étirable à la main (comportement d'origine)."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, widths: list[int] | None = None) -> None:
         super().__init__(parent)
+        self._widths = widths or COLUMN_WIDTHS
         self._last_user = 0
         self._adjusting = False
         scrollbar_below_header(self)
@@ -82,7 +83,7 @@ class LinkTable(QTableView):
 
     def setModel(self, model) -> None:  # noqa: N802 (API Qt)
         super().setModel(model)
-        for i, width in enumerate(COLUMN_WIDTHS):
+        for i, width in enumerate(self._widths):
             self.setColumnWidth(i, width)
         self._adjust()
 
