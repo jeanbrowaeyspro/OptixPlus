@@ -1,8 +1,8 @@
 # Nouveautés
 
-Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). À partir de 1.2.4 : versions d'essai `X.Y.n` (préversions), livraisons `X.Y`.
+Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). À partir de 1.2.4 : versions d'essai `X.Y.n` (préversions), livraisons `X.Y` ou `X.Y.0`.
 
-## [1.3] - 2026-12-21
+## [1.3.0] - 2026-12-21
 
 ### Ajouté
 - Paramètres › Mises à jour : la case "Inclure les versions d'essai" (décochée par défaut) propose aussi les versions d'essai. La recherche ne lit plus que la dernière version en ligne et compare les numéros indice par indice (1.3 < 1.3.1 < 1.3.2 < 1.4).
@@ -19,6 +19,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). À part
 - Journal de l'application : un fichier par jour (`optixplus-AAAAMMJJ.log`) conservé 14 jours, dans `%LOCALAPPDATA%\OptixPlus\logs` (et non plus dans `%APPDATA%`). Chaque ligne porte l'heure à la milliseconde, le niveau, le fil, le logger et la fonction, avec l'exception complète. Les phases (démarrage, traitements longs) sont journalisées avec leur durée. La désinstallation propose aussi de supprimer ce dossier.
 
 ### Corrigé
+- Mise à jour automatique : la release utilise l'étiquette `v1.3.0`, lisible par les versions 1.2.3 et antérieures qui exigent un numéro en trois parties.
 - Link Checker : un fichier inclus illisible n'arrête plus toute l'analyse, il est signalé dans les contrôles du projet.
 - Lecteur de logs : une ligne sans horodatage (pile d'appels, suite d'un message) complète le message précédent au lieu de former une ligne à part.
 
