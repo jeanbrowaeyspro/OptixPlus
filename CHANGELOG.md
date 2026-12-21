@@ -6,10 +6,20 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les ve
 
 ### Ajouté
 - Les erreurs de démarrage sont écrites dans `demarrage-AAAAMMJJ.log` (même dossier) même quand le journal normal n'a pas pu s'ouvrir, et le journal est actif dès les premières lignes du démarrage. Les erreurs des autres fils, celles des destructeurs et les messages de Qt sont désormais journalisés (boîte d'erreur seulement pour le fil de l'interface).
+- Link Checker : nouvel onglet "Contrôles du projet", avec filtre par catégorie : fichier inclus absent, illisible ou invalide, fichier sans retour à la ligne final, `Id` ou nom de type en double, propriété liée qui garde une `ModellingRule`, format de StringFormatter non pris en charge, constante décimale dans une expression, division par un tag automate, tag `Duration` affiché avec un format numérique, table de traduction incohérente, textes traduits absents de la table, NetLogic sans classe C#, module déclaré mais inutilisé.
+- Link Checker : la valeur fixe d'un pointeur vers un nœud absent est signalée comme lien cassé bloquant (Studio n'ouvre plus le projet).
+- Link Checker : les alias connus (`{Window}`, alias de la fenêtre ou du type) et les pointeurs à valeur fixe sont suivis, ce qui réduit les liens "non vérifiables". Un indice hors plage d'un tableau de structures est signalé.
+- Comparaison : vue "Dépendances du .optix" (module ajouté, retiré ou d'une autre version).
+- Statistiques : les tags cités dans le code des NetLogic sont comptés comme "utilisés par NetLogic (probable)", et un NetLogic sans classe C# de même nom est signalé.
+- Lecteur de logs : action "Première erreur" et bouton "FT Optix Studio" dans les Paramètres, qui ajoute le journal de Studio de ce poste.
 
 ### Modifié
 - Dossier de l'application installée : seul `OptixPlus.exe` reste à la racine, les bibliothèques sont dans `Ressources\` (et non plus `_internal\`, supprimé à la mise à jour). Le runtime Visual C++ de Qt est livré avec l'application.
 - Journal de l'application : un fichier par jour (`optixplus-AAAAMMJJ.log`) conservé 14 jours, dans `%LOCALAPPDATA%\OptixPlus\logs` (et non plus dans `%APPDATA%`). Chaque ligne porte l'heure à la milliseconde, le niveau, le fil, le logger et la fonction, avec l'exception complète. Les phases (démarrage, traitements longs) sont journalisées avec leur durée. La désinstallation propose aussi de supprimer ce dossier.
+
+### Corrigé
+- Link Checker : un fichier inclus illisible n'arrête plus toute l'analyse, il est signalé dans les contrôles du projet.
+- Lecteur de logs : une ligne sans horodatage (pile d'appels, suite d'un message) complète le message précédent au lieu de former une ligne à part.
 
 ## [1.2.3] - 2026-11-04
 

@@ -169,6 +169,10 @@ Le mode est détecté au démarrage, dans cet ordre : argument `--decouverte` ou
   - lecture du nom de projet dans `.optix` fiabilisée ;
   - remplacement de la cible limité à la valeur exacte ;
   - plus de police ni de QSS globales propres au module.
+- Lecture du projet (`common/optix`) : un fichier inclus absent, illisible ou invalide n'arrête plus l'analyse, il devient une anomalie de structure, comme un fichier sans retour à la ligne final (Studio n'ouvre plus le projet), un `Id` en double ou un nom de type en double. La résolution suit les alias connus (`{Window}`, alias déclarés dans la fenêtre ou le type, alias pointant vers un nœud fixe) et les pointeurs à valeur fixe ; un alias non résoluble sans exécution reste "non vérifiable". Un indice hors plage d'un tableau de structures est un lien cassé, un tableau de scalaires reste toléré.
+- Lien cassé supplémentaire : valeur fixe d'un pointeur (`NodeId`, `NodePointer`, `VariablePointer`) vers un nœud absent, signalée comme bloquante (Studio n'ouvre plus le projet) et non corrigeable par le remplacement de préfixe.
+- Onglet "Contrôles du projet" à côté des liens cassés, avec son filtre par catégorie : anomalies de structure, propriété liée qui garde une `ModellingRule` (valeur figée à l'exécution), format de StringFormatter personnalisé, constante décimale dans une ExpressionEvaluator, division par un tag automate sans protection (avertissement), tag `Duration` affiché avec un format numérique, `Dimensions` d'une table de traduction incohérentes avec le `Body`, `TextId` absents de la table (avertissement), NetLogic sans classe C# de même nom, module déclaré dans les `Dependencies` du `.optix` sans objet qui l'utilise (avertissement). Le mode CLI les affiche aussi.
+- Non fait : contrôle de l'expansion des instances de types (enfants du type absents de l'instance). Un projet enregistré par Studio n'écrit dans une instance que ce qui diffère de son type, le contrôle donnerait des milliers de faux défauts.
 
 ### 7.3 Compare
 
@@ -179,6 +183,7 @@ Le mode est détecté au démarrage, dans cet ordre : argument `--decouverte` ou
   - `LIBELLE_SENS` et `SYMBOLE` n'ont plus qu'une seule définition ;
   - les couleurs HTML inline viennent de la palette du thème (avec leur couleur de fond) ;
   - la mémoire des diffs est réduite (lignes gardées une seule fois et construites à la demande pour la vue).
+- Vue spécialisée "Dépendances du .optix" : module ajouté, retiré ou d'une autre version entre projet et runtime (le runtime réclame au démarrage chaque module déclaré). Elle est mise en avant à l'ouverture du `.optix` quand elle a des écarts.
 
 ### 7.4 Log Reader
 
@@ -200,7 +205,14 @@ Le mode est détecté au démarrage, dans cet ordre : argument `--decouverte` ou
   - la configuration est validée au chargement ;
   - un échec de DPAPI est signalé au lieu d'être silencieux ;
   - aucune adresse ni aucun identifiant par défaut : l'utilisateur saisit les siens (mots de passe chiffrés par la DPAPI).
-- Automates : chacun est décrit par l'utilisateur, avec un nom, une adresse IP, un identifiant, un mot de passe et un dossier des journaux. Seuls l'adresse IP et le dossier sont obligatoires ; l'adresse devient facultative quand le dossier est local. Le dossier est relatif au partage de l'automate (`Optix\Log`, par défaut) ou absolu : un dossier local ou un chemin réseau complet. Un bouton « Dupliquer » crée un automate à partir d'un autre. Ces réglages sont dans la catégorie « Lecteur de logs » de la fenêtre Paramètres d'OptixPlus. Les anciennes listes communes d'adresses et d'identifiants sont converties en automates à la lecture.
+- Une ligne hors format (sans horodatage : pile d'appels, suite d'un message) est rattachée au message de l'entrée qui la précède, y compris quand elle arrive dans un lot suivant en lecture en direct.
+- Action "Première erreur" de la barre d'outils : sélectionne la première ligne ERROR affichée de l'onglet actif (filtres en cours).
+- Automates : chacun est décrit par l'utilisateur, avec un nom, une adresse IP, un identifiant, un mot de passe et un dossier des journaux. Seuls l'adresse IP et le dossier sont obligatoires ; l'adresse devient facultative quand le dossier est local. Le dossier est relatif au partage de l'automate (`Optix\Log`, par défaut) ou absolu : un dossier local ou un chemin réseau complet. Un bouton "Dupliquer" crée un automate à partir d'un autre. Ces réglages sont dans la catégorie "Lecteur de logs" de la fenêtre Paramètres d'OptixPlus. Les anciennes listes communes d'adresses et d'identifiants sont converties en automates à la lecture. Un bouton "FT Optix Studio" ajoute le journal de Studio de ce poste (`%LOCALAPPDATA%\Rockwell Automation\FactoryTalk Optix\FTOptixStudio\Log\FTOptixStudio.0.log`).
+
+### 7.5 Statistiques
+
+- Tags utilisés par du code NetLogic : les chemins de tags cités dans les `.cs` de `ProjectFiles/NetSolution` (chaînes contenant `CommDrivers/`, parties calculées traitées comme jokers) marquent les variables "utilisées par NetLogic (probable)", comptées à part dans le résumé. L'avertissement sur les accès NetLogic non détectés ne reste que si le projet a des NetLogic sans aucun fichier `.cs`.
+- Avertissement pour un NetLogic sans classe C# de même nom (son code ne s'exécute pas).
 
 ## 8. Traduction
 
