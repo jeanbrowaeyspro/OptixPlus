@@ -52,7 +52,7 @@ Tests sur des données réelles, facultatifs : `OPTIXPLUS_COMPARE_DATA` (dossier
 
 Lancer depuis les sources : `.venv\Scripts\python -m optixplus` (mode découverte, sans tray) ou `--installe` (mode installé, avec tray). `--outil <id>` ouvre directement un outil (`logreader`, `linkcheck`, `compare`, `autovalidate`).
 
-Réglages et journaux : `%APPDATA%\OptixPlus`.
+Réglages : `%APPDATA%\OptixPlus`, journaux : `%LOCALAPPDATA%\OptixPlus\logs`.
 
 ## Construction et publication
 
@@ -63,7 +63,7 @@ Réglages et journaux : `%APPDATA%\OptixPlus`.
 
 Pré-requis : Inno Setup 6 (`winget install JRSoftware.InnoSetup`) et GitHub CLI (`gh`) connecté.
 
-Versions : essai `X.Y.n` (préversion GitHub, branche `essai`), livraison `X.Y` (branche `main`, qui ne porte que les livraisons). Le numéro est dans `src/optixplus/version.py`, les notes dans la rubrique `## [X.Y.n]` ou `## [X.Y]` du CHANGELOG.
+Versions : essai `X.Y.n` (préversion GitHub, branche `essai`), livraison `X.Y` ou `X.Y.0` (branche `main`, qui ne porte que les livraisons). Le numéro est dans `src/optixplus/version.py`, les notes dans la rubrique `## [X.Y.n]`, `## [X.Y]` ou `## [X.Y.0]` du CHANGELOG.
 
 Publication depuis la branche `essai` par `publier.cmd` (`-Verifier` : contrôles, tests et construction sans rien publier). Il appelle le script de publication commun aux applications de l'auteur, réglé par `publication.json` : contrôle de confidentialité, tests, traductions, `tools\build.py`, installateur et portable joints avec leurs `.sha256`.
 

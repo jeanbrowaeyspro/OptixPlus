@@ -126,7 +126,7 @@ Le mode est détecté au démarrage, dans cet ordre : argument `--decouverte` ou
 - Barre d'outils contextuelle : elle affiche les actions du module actif, avec le même style pour tous.
 - Barre d'état commune : état de la surveillance, messages du module actif, version.
 - **Journal** commun : un dock rangé dans le menu Affichage (Ctrl+J), branché sur `optixplus.*`.
-  - Fichier de journal (décision de Jean, conforme à ses consignes des outils logiciels) : un fichier par jour `optixplus-AAAAMMJJ.log` dans `%LOCALAPPDATA%\OptixPlus\logs`, 14 jours conservés, une ligne par événement avec heure à la milliseconde, niveau, fil, logger et fonction, exception complète.
+  - Fichier de journal (décision de l'auteur, conforme à ses consignes des outils logiciels) : un fichier par jour `optixplus-AAAAMMJJ.log` dans `%LOCALAPPDATA%\OptixPlus\logs`, 14 jours conservés, une ligne par événement avec heure à la milliseconde, niveau, fil, logger et fonction, exception complète.
   - Mesure de phase (`common/timing.py`) : début, fin et durée en ms, même sur exception, posée sur le démarrage jusqu'à la fenêtre prête et sur chaque traitement long (`TaskWorker`).
   - Filet global : exceptions du fil de l'interface, des autres fils et non levables, messages de Qt, journalisés ; la boîte d'erreur n'est affichée que depuis le fil de l'interface.
   - Un échec de démarrage avant le journal du paquet est écrit par le script d'entrée de l'exécutable dans le même dossier (`demarrage-AAAAMMJJ.log`).
@@ -232,7 +232,7 @@ Le mode est détecté au démarrage, dans cet ordre : argument `--decouverte` ou
 
 ## 9. Mises à jour, À propos, Nouveautés
 
-- **Versions** : source unique `version.py`. Jusqu'à 1.2.3 : semver `X.Y.Z`. Depuis 1.2.4 : essai `X.Y.n` (n > 0, préversion GitHub, branche `essai`), livraison `X.Y` (branche `main`), comparées indice par indice.
+- **Versions** : source unique `version.py`. Jusqu'à 1.2.3 : semver `X.Y.Z`. Depuis 1.3.0 : essai `X.Y.n` (n > 0, préversion GitHub, branche `essai`), livraison `X.Y` ou `X.Y.0` (branche `main`, `1.3` et `1.3.0` étant le même numéro), comparées indice par indice.
 - **Paramètres** :
   - recherche automatique activée ou non (activée par défaut) ;
   - fréquence : au démarrage, puis toutes les N heures, au choix entre quotidienne, hebdomadaire ou au démarrage seulement ;
@@ -274,7 +274,7 @@ Le mode est détecté au démarrage, dans cet ordre : argument `--decouverte` ou
   - importe les réglages de Log Reader (`%APPDATA%\pyFTOLogReader\settings.json`), de Link Checker et de Compare (registre QSettings, clé trouvée par le nom de l'outil sous `HKCU\Software\*`, sans écrire l'ancien nom d'éditeur dans le code) et d'Auto Validate (`%APPDATA%\OptixAutoValidate\config.json`) ; une section déjà présente dans OptixPlus n'est jamais écrasée ;
   - supprime la valeur Run `OptixAutoValidate` et propose de fermer le processus s'il tourne ;
   - ne supprime aucun fichier des anciens outils.
-- **Publication** : depuis le poste de développement, branche `essai`, par `publier.cmd` (script commun des applications de Jean, réglé par `publication.json` : confidentialité, tests, traductions, `tools/build.py`, installateur et portable joints avec leurs SHA-256, notes tirées du CHANGELOG). Pas de workflow de publication sur GitHub.
+- **Publication** : depuis le poste de développement, branche `essai`, par `publier.cmd` (script commun des applications de l'auteur, réglé par `publication.json` : confidentialité, tests, traductions, `tools/build.py`, installateur et portable joints avec leurs SHA-256, notes tirées du CHANGELOG). Pas de workflow de publication sur GitHub.
 - **Pré-requis sur le poste de Jean**, à installer avec son accord le moment venu :
   - Inno Setup 6 (`winget install JRSoftware.InnoSetup`), absent actuellement ;
   - un environnement virtuel `.venv` avec PySide6 épinglé en 6.11.1, sans toucher au Python global ;
@@ -308,7 +308,7 @@ Il est repris aux sections 7.1 à 7.4. On y ajoute les points transverses :
   - CPU au repos (cible : environ 0 % hors événement) ;
   - taille de l'installateur ;
   - temps de démarrage.
-- **Forme du paquet installé** (consignes de Jean) : dans `dist\OptixPlus\`, seul l'exécutable est à la racine, tout le reste est dans `Ressources\` (`contents_directory` du `.spec`, jamais `_internal`). Le runtime Visual C++ de PySide6 (`MSVCP140*`, `VCRUNTIME140*`, `CONCRT140`) est copié à la racine de `Ressources\`. L'installateur supprime le `_internal` des anciennes installations et nettoie `Ressources` avant de copier. `tools/build.py` essaie ensuite le paquet (dossier et portable) : copié dans un dossier temporaire, lancé hors écran (`QT_QPA_PLATFORM=offscreen`), il doit rester vivant quelques secondes, avoir créé ses réglages et son journal, sans erreur.
+- **Forme du paquet installé** (consignes de l'auteur) : dans `dist\OptixPlus\`, seul l'exécutable est à la racine, tout le reste est dans `Ressources\` (`contents_directory` du `.spec`, jamais `_internal`). Le runtime Visual C++ de PySide6 (`MSVCP140*`, `VCRUNTIME140*`, `CONCRT140`) est copié à la racine de `Ressources\`. L'installateur supprime le `_internal` des anciennes installations et nettoie `Ressources` avant de copier. `tools/build.py` essaie ensuite le paquet (dossier et portable) : copié dans un dossier temporaire, lancé hors écran (`QT_QPA_PLATFORM=offscreen`), il doit rester vivant quelques secondes, avoir créé ses réglages et son journal, sans erreur.
 - Pour vérifier l'exe : le lancer, puis `taskkill /IM OptixPlus.exe /F` si besoin.
 
 ## 13. Phases de livraison
