@@ -3,6 +3,10 @@
 Le ``.optix`` porte un bloc ``Statistics:`` (``TotalNodeCount``, ``Objects``, ``ObjectTypes``…)
 **purement informatif et recalculé par l'IDE à l'ouverture**. Il ne sert jamais de critère de
 comparaison : deux ``.optix`` qui ne diffèrent que par leurs statistiques sont réputés équivalents.
+
+Il porte aussi les ``Dependencies`` (modules FT Optix, par index de namespace) : un module ajouté,
+retiré ou d'une autre version est un vrai écart (``dependency_rows``), car le runtime réclame au
+démarrage chaque module déclaré.
 """
 
 from __future__ import annotations
@@ -31,6 +35,26 @@ class OptixDelta:
             (set(self.projet.statistics) | set(self.runtime.statistics)) - set(STAT_KEYS)
         )
         return [(k, self.projet.statistics.get(k), self.runtime.statistics.get(k)) for k in keys]
+
+    def dependency_rows(self) -> list[tuple[str, str, str, str]]:
+        """``(module, version projet, version runtime, état)`` pour chaque module déclaré d'un côté
+        au moins, dans l'ordre du projet puis du runtime ; état : ``identique``, ``modifie``,
+        ``projet_seul`` ou ``runtime_seul``."""
+        projet = {d.module or d.uri: d.version for d in self.projet.dependencies}
+        runtime = {d.module or d.uri: d.version for d in self.runtime.dependencies}
+        rows = []
+        for module in list(projet) + [m for m in runtime if m not in projet]:
+            if module not in runtime:
+                etat = "projet_seul"
+            elif module not in projet:
+                etat = "runtime_seul"
+            else:
+                etat = "identique" if projet[module] == runtime[module] else "modifie"
+            rows.append((module, projet.get(module, ""), runtime.get(module, ""), etat))
+        return rows
+
+    def dependency_gaps(self) -> int:
+        return sum(1 for row in self.dependency_rows() if row[3] != "identique")
 
 
 def compare_optix(projet_lines: Sequence[bytes], runtime_lines: Sequence[bytes]) -> OptixDelta:

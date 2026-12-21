@@ -1,4 +1,4 @@
-"""Les cinq vues spécialisées et leur conteneur à onglets.
+"""Les vues spécialisées et leur conteneur à onglets.
 
 Chaque vue est une table triable construite sur une liste de lignes ``(colonnes…, état)`` ;
 un filtre « écarts seuls » masque les lignes identiques.
@@ -221,6 +221,25 @@ class StatsView(TableView):
         self.set_rows(rows)
 
 
+class DependenciesView(TableView):
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(
+            [tr("Module"), tr("Project version"), tr("Runtime version"), tr("State")],
+            tr(
+                "Modules declared in the <b>Dependencies</b> of the <b>.optix</b> file. The runtime requires every "
+                "declared module at start-up: a module declared but not deployed stops it."
+            ),
+            parent,
+        )
+
+    def load(self, comparison: Comparison) -> None:
+        rows = []
+        if comparison.optix is not None:
+            for module, p, r, etat in comparison.optix.dependency_rows():
+                rows.append(((module, p, r, line_state_label(etat)), etat))
+        self.set_rows(rows)
+
+
 class NetLogicView(TableView):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(
@@ -258,15 +277,19 @@ class SpecializedTabs(QTabWidget):
         self.types = TypesView()
         self.stats = StatsView()
         self.netlogic = NetLogicView()
+        self.dependencies = DependenciesView()
         self.addTab(self.tags, tr("CoDeSys tags"))
         self.addTab(self.translations, tr("Translations"))
         self.addTab(self.types, tr("User types"))
         self.addTab(self.stats, tr(".optix statistics"))
         self.addTab(self.netlogic, "NetLogic")
+        self.addTab(self.dependencies, tr(".optix dependencies"))
 
     def load(self, comparison: Comparison) -> None:
-        for view in (self.tags, self.translations, self.types, self.stats, self.netlogic):
+        for view in (self.tags, self.translations, self.types, self.stats, self.netlogic, self.dependencies):
             view.load(comparison)
+        n_dep = comparison.optix.dependency_gaps() if comparison.optix is not None else 0
+        self.setTabText(self.indexOf(self.dependencies), f"{tr('.optix dependencies')} ({n_dep})")
         self.setTabText(0, f"{tr('CoDeSys tags')} ({sum(len(d.ecarts()) for d in comparison.tags.values())})")
         n_tr = sum(len(d.runtime_seul) + len(d.projet_seul) + len(d.modifies) for d in comparison.translations.values())
         self.setTabText(1, f"{tr('Translations')} ({n_tr})")
@@ -285,6 +308,7 @@ class SpecializedTabs(QTabWidget):
         elif rel.endswith("UserDefinedModule.xml") or rel.endswith(".cs"):
             self.setCurrentWidget(self.types)
         elif rel.endswith(".optix"):
-            self.setCurrentWidget(self.stats)
+            gaps = comparison.optix is not None and comparison.optix.dependency_gaps()
+            self.setCurrentWidget(self.dependencies if gaps else self.stats)
         elif rel.endswith(".dll") or rel.endswith(".pdb"):
             self.setCurrentWidget(self.netlogic)

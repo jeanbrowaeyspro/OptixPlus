@@ -73,3 +73,29 @@ def test_statistiques_optix(demo: Comparison) -> None:
 def test_pas_de_dll_netlogic(demo: Comparison) -> None:
     """Sans DLL NetLogic des deux côtés, il n'y a rien à comparer (voir le couple réel pour le cas complet)."""
     assert demo.netlogic is None
+
+
+def _optix(deps: dict[int, tuple[str, str]]) -> list[bytes]:
+    lines = [b"Project:", b" Name: IHM_Demo", b" Dependencies:"]
+    for index, (module, version) in deps.items():
+        lines += [f"  {index}:".encode(), f"   Uri: urn:{module}".encode(), f"   Module: {module}".encode(),
+                  f"   Version: {version}".encode()]
+    return lines + [b" Nodes:", b" - File: Nodes/IHM_Demo.yaml"]
+
+
+def test_ecarts_de_dependances_optix() -> None:
+    from optixplus.modules.compare.core.extractors.optix_meta import compare_optix
+
+    projet = _optix({7: ("FTOptix.CoreBase", "1.6.4.11"), 20: ("FTOptix.DataLogger", "1.6.4.11"),
+                     21: ("FTOptix.UI", "1.6.4.11")})
+    runtime = _optix({7: ("FTOptix.CoreBase", "1.6.4.11"), 21: ("FTOptix.UI", "1.6.3.0"),
+                      22: ("FTOptix.Alarm", "1.6.4.11")})
+    delta = compare_optix(projet, runtime)
+    assert not delta.seulement_statistiques
+    assert delta.dependency_rows() == [
+        ("FTOptix.CoreBase", "1.6.4.11", "1.6.4.11", "identique"),
+        ("FTOptix.DataLogger", "1.6.4.11", "", "projet_seul"),
+        ("FTOptix.UI", "1.6.4.11", "1.6.3.0", "modifie"),
+        ("FTOptix.Alarm", "", "1.6.4.11", "runtime_seul"),
+    ]
+    assert delta.dependency_gaps() == 3

@@ -136,6 +136,7 @@ def test_vues_specialisees(qapp, demo: Comparison) -> None:
 
     assert tabs.stats.model.rowCount() >= 7 and not tabs.stats.only_gaps.isChecked()
     assert tabs.netlogic.model.rowCount() == 0 and "Aucune DLL" in tabs.netlogic.note.text()
+    assert tabs.tabText(tabs.indexOf(tabs.dependencies)).startswith("Dépendances du .optix (")
 
     tabs.activate_for(TAGS, demo)
     assert tabs.currentWidget() is tabs.tags
