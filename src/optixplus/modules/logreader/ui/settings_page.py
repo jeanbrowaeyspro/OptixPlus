@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 
 from ....common.i18n import tr
 from ....common.widgets import ElidedLabel, scrollbar_below_header
-from ..core.config import DEFAULT_LOG_FILENAME, Controller, HighlightRule, Settings, default_rules
+from ..core.config import DEFAULT_LOG_FILENAME, Controller, HighlightRule, Settings, default_rules, studio_controller
 
 if TYPE_CHECKING:
     from ....shell.context import AppContext
@@ -119,6 +119,12 @@ class LogReaderSettingsPage(QWidget):
         order.addWidget(self.up_button)
         order.addWidget(self.down_button)
         order.addStretch(1)
+        self.studio_button = QPushButton(tr("FT Optix Studio"))
+        self.studio_button.setToolTip(
+            tr("Adds the log of FT Optix Studio on this computer (FTOptixStudio.0.log in the local application data).")
+        )
+        self.studio_button.clicked.connect(self._add_studio_controller)
+        order.addWidget(self.studio_button)
         left.addLayout(order)
         layout.addLayout(left, 1)
 
@@ -267,6 +273,9 @@ class LogReaderSettingsPage(QWidget):
     def _add_controller(self) -> None:
         self._insert(len(self._controllers), Controller())
         self.host_edit.setFocus()
+
+    def _add_studio_controller(self) -> None:
+        self._insert(len(self._controllers), studio_controller(tr("FT Optix Studio (this PC)")))
 
     def _duplicate_controller(self) -> None:
         controller = self._current()

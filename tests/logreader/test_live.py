@@ -89,3 +89,12 @@ def test_continuation_line_is_attached_to_the_last_row(tab, log_dir):
     assert wait_for(lambda: "at Foo.Bar()" in _bottom(tab))
     assert tab.model.rowCount() == rows  # pas de ligne en plus
     assert _bottom(tab).startswith(f"Evenement {INITIAL}")
+
+
+def test_go_to_first_error_selects_the_first_displayed_error(tab, log_dir):
+    assert not tab.go_to_first_error()  # aucune ERROR : mention dans la barre du bas
+    assert "Aucune ligne ERROR" in tab.status_notice.text()
+    write_log(log_dir / LOG_NAME, [line(i, "ERROR", "Defaut") for i in range(41, 44)])
+    assert wait_for(lambda: tab.model.rowCount() == INITIAL + 3)
+    assert tab.go_to_first_error()
+    assert _message(tab, tab.table.currentIndex().row()) == "Defaut 41"

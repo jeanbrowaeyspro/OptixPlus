@@ -39,7 +39,7 @@ from ....common.widgets import ElidedLabel, FlowLayout, scrollbar_below_header
 from ..core import export
 from ..core.config import Settings
 from ..core.discovery import Ipc
-from ..core.logparser import KNOWN_LEVELS
+from ..core.logparser import KNOWN_LEVELS, LEVEL_ERROR
 from ..session import LogSession
 from ..workers import ExportWorker
 from .connect_dialog import ConnectDialog
@@ -647,6 +647,18 @@ class LogTab(QWidget):
 
     def _scroll_to_bottom(self) -> None:
         self.table.scrollToBottom()
+
+    def go_to_first_error(self) -> bool:
+        """Sélectionne la première ligne ERROR affichée (filtres en cours) ; faux s'il n'y en a pas."""
+        for row in range(self.proxy.rowCount()):
+            index = self.proxy.index(row, 0)
+            if index.data(ENTRY_ROLE).level == LEVEL_ERROR:
+                self.table.setCurrentIndex(index)
+                self.table.scrollTo(index, QAbstractItemView.ScrollHint.PositionAtCenter)
+                self.table.setFocus()
+                return True
+        self.notify(tr("No ERROR line with the current filters."))
+        return False
 
     def _update_counts(self, *_args) -> None:
         total = self.model.rowCount()

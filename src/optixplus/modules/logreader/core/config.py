@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 import ntpath
+import os
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, fields, replace
@@ -42,6 +43,15 @@ class Credential:
 DEFAULT_LOG_DIR = "Optix\\Log"
 #: Fichier journal d'un nouvel automate (journal du runtime FT Optix).
 DEFAULT_LOG_FILENAME = "FTOptixRuntime.0.log"
+#: Journal de FT Optix Studio sur ce poste, sous ``%LOCALAPPDATA%``.
+STUDIO_LOG_SUBDIR = "Rockwell Automation\\FactoryTalk Optix\\FTOptixStudio\\Log"
+STUDIO_LOG_FILENAME = "FTOptixStudio.0.log"
+
+
+def studio_controller(name: str) -> Controller:
+    """Préréglage du journal de FT Optix Studio de ce poste (dossier local, sans adresse)."""
+    base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+    return Controller(name=name, log_dir=os.path.join(base, STUDIO_LOG_SUBDIR), log_filename=STUDIO_LOG_FILENAME)
 
 
 def _new_id() -> str:

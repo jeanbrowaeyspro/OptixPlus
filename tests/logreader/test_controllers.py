@@ -11,7 +11,7 @@ from optixplus.common import dpapi, i18n, logging_setup
 from optixplus.common.settings import Settings
 from optixplus.common.theme import install_manager
 from optixplus.modules.logreader.core import discovery
-from optixplus.modules.logreader.core.config import DEFAULT_LOG_DIR, Controller
+from optixplus.modules.logreader.core.config import DEFAULT_LOG_DIR, Controller, studio_controller
 from optixplus.modules.logreader.core.config import Settings as ReaderSettings
 from optixplus.shell.context import LaunchMode
 from optixplus.shell.controller import AppController
@@ -188,3 +188,12 @@ def test_reader_settings_request_opens_the_settings_window_on_its_category(contr
     dialog = controller._settings_dialog
     assert dialog is not None and dialog._categories.currentItem().text() == "Lecteur de logs"
     dialog.close()
+
+
+def test_studio_preset_reads_the_local_studio_log(monkeypatch, tmp_path):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    controller = studio_controller("Studio")
+    assert controller.is_local() and controller.validation_error() == ""
+    assert controller.log_path() == str(
+        tmp_path / "Rockwell Automation" / "FactoryTalk Optix" / "FTOptixStudio" / "Log" / "FTOptixStudio.0.log"
+    )

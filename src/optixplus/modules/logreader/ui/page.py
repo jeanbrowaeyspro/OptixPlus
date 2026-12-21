@@ -187,6 +187,11 @@ class LogReaderPage(QWidget):
             tr("Load history"), "history",
             tr("Active tab: adds the rotation files (.1, .2, .3) before the current lines."), self._load_archives,
         )
+        self.action_first_error = self._action(
+            tr("First error"), "first-error",
+            tr("Active tab: selects the first ERROR line displayed (current filters)."),
+            lambda: self._current_tab_call("go_to_first_error"),
+        )
         self.action_export_xlsx = self._action(
             tr("Export to Excel"), "export",
             tr("Active tab: exports the displayed lines (current filters) to an Excel workbook (Ctrl+E)."),
@@ -206,6 +211,7 @@ class LogReaderPage(QWidget):
             self.action_pause,
             self.action_autoscroll,
             self.action_archives,
+            self.action_first_error,
             None,
             self.action_export_xlsx,
             self.action_export_csv,
@@ -415,7 +421,7 @@ class LogReaderPage(QWidget):
         session = tab.session if tab is not None else None
         connected = session is not None and session.ipc is not None
         self.action_connect.setEnabled(tab is not None)
-        for action in (self.action_pause, self.action_export_xlsx, self.action_export_csv):
+        for action in (self.action_pause, self.action_first_error, self.action_export_xlsx, self.action_export_csv):
             action.setEnabled(connected)
         self.action_archives.setEnabled(connected and not session.archives_loaded and not session.busy)
         paused = bool(session and session.paused)

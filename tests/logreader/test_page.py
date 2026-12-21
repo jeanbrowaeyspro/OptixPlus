@@ -211,3 +211,12 @@ def test_docking_buttons_show_translated_tooltips(ui, qapp):
         qapp.sendEvent(button, QHelpEvent(QEvent.Type.ToolTip, QPoint(2, 2), button.mapToGlobal(QPoint(2, 2))))
         assert QToolTip.text() == expected
     QToolTip.hideText()
+
+
+def test_first_error_action_is_in_the_toolbar(ui):
+    _controller, page, _probes = ui
+    assert page.action_first_error in page.toolbar_actions()
+    assert not page.action_first_error.isEnabled()
+    tab = page.new_tab(_ipc("PLC-A"))
+    assert wait_for(lambda: tab.model.rowCount() == 11)
+    assert page.action_first_error.isEnabled() and "ERROR" in page.action_first_error.toolTip()
