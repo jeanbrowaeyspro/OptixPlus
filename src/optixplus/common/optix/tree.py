@@ -24,7 +24,12 @@ from typing import Any
 import yaml
 
 #: Clés d'un nœud dont la valeur est relevée.
-FIELDS = ("Name", "Type", "Supertype", "DataType", "Value", "Class", "File")
+FIELDS = ("Name", "Type", "Supertype", "DataType", "Value", "Class", "File", "Id", "ModellingRule")
+#: Attribut de ``RawNode`` de chaque clé de ``FIELDS`` (hors ``Value``).
+ATTRIBUTES = {
+    "Name": "name", "Type": "type", "Supertype": "supertype", "DataType": "datatype", "Class": "klass",
+    "File": "file", "Id": "id", "ModellingRule": "modelling_rule",
+}
 
 _KEY = re.compile(r"([A-Za-z_][A-Za-z0-9_]*):(?: (.*))?$")
 # Caractères que le lecteur YAML refuse (non imprimables) ou traite comme sauts de ligne.
@@ -54,6 +59,8 @@ class RawNode:
     datatype: str | None = None
     klass: str | None = None
     file: str | None = None
+    id: str | None = None  # ``Id`` (ex. ``g=…``)
+    modelling_rule: str | None = None  # ``ModellingRule`` (``Optional``, ``None``…)
     has_value: bool = False
     value: Any = None  # scalaire construit comme PyYAML ; None pour une liste ou une mappe
     value_line: int = 0
@@ -224,19 +231,7 @@ def read_nodes(text: str) -> list[RawNode]:
             return
         if collection:
             raise Unsupported(f"{key} n'est pas un scalaire")
-        text = scalar.text if scalar is not None else ""
-        if key == "Name":
-            record.name = text
-        elif key == "Type":
-            record.type = text
-        elif key == "Supertype":
-            record.supertype = text
-        elif key == "DataType":
-            record.datatype = text
-        elif key == "Class":
-            record.klass = text
-        elif key == "File":
-            record.file = text
+        setattr(record, ATTRIBUTES[key], scalar.text if scalar is not None else "")
 
     def open_flow(target_frame: _Frame | None, key: str, body: str, start: int) -> bool:
         """Commence une collection en flux ; vrai si elle se referme sur la même ligne."""

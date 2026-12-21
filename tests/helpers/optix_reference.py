@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import yaml
 
-from optixplus.common.optix.tree import FIELDS, RawNode
+from optixplus.common.optix.tree import ATTRIBUTES, FIELDS, RawNode
 
 Loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
@@ -35,7 +35,7 @@ def pyyaml_nodes(text: str) -> list[RawNode] | None:
                         except Exception:
                             record.value = value.value
                     continue
-                setattr(record, {"Class": "klass", "File": "file"}.get(key, key.lower()), value.value)
+                setattr(record, ATTRIBUTES[key], value.value)
             index = len(records)
             records.append(record)
             children = items.get("Children")

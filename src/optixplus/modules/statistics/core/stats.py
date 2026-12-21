@@ -69,7 +69,6 @@ tags), sauf une ligne « Page » si le contenu hors onglets a ses propres liaiso
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import re
@@ -80,6 +79,7 @@ from dataclasses import dataclass, field
 from optixplus.common.i18n import tr
 from optixplus.common.optix import project as optix_project
 from optixplus.common.optix.model import Node, OptixProject
+from optixplus.common.optix.raw import RawLines, localized_text
 from optixplus.common.progress import CancelCheck, ProgressCallback, check_cancel, report
 
 from .model import (
@@ -130,7 +130,6 @@ _OTHER = "other"
 _MAIN_KINDS = frozenset(_VIEW_BASES.values())
 _PREFIX_RE = re.compile(r"^IType_(?:\d+_)?", re.IGNORECASE)
 _TAG_RE = re.compile(r"^/Objects/[^/]+/CommDrivers/[^/]+/[^/]+/Tags(?:/|$)")
-_ROW_SPLIT = re.compile(r"\r\n|\r|\n")
 
 IMAGE_EXT = frozenset({".png", ".jpg", ".jpeg", ".bmp", ".gif", ".svg"})
 FONT_EXT = frozenset({".ttf", ".otf"})
@@ -149,64 +148,6 @@ class _Ticker:
         if self.count % CHECK_EVERY == 0:
             check_cancel(self.cancel)
             report(self.progress, self.phase, "", self.count, self.total)
-
-
-class _RawLines:
-    """Lignes des YAML, lues à la demande (valeurs sur une ligne que le chargeur ne rend pas)."""
-
-    def __init__(self) -> None:
-        self._cache: dict[str, list[str]] = {}
-
-    def lines(self, path: str | None) -> list[str]:
-        if not path:
-            return []
-        if path not in self._cache:
-            try:
-                with open(path, encoding="utf-8-sig", errors="replace") as fh:
-                    self._cache[path] = _ROW_SPLIT.split(fh.read())
-            except OSError:
-                self._cache[path] = []
-        return self._cache[path]
-
-    def value_text(self, node: Node) -> str:
-        """Texte brut de la clé ``Value`` d'un nœud (sur sa ligne), vide si introuvable."""
-        if isinstance(node.value, str):
-            return node.value
-        if node.value_line <= 0:
-            return ""
-        lines = self.lines(node.file)
-        if node.value_line > len(lines):
-            return ""
-        match = re.match(r"^\s*(?:- )?Value:\s*(.*)$", lines[node.value_line - 1])
-        return match.group(1).strip() if match else ""
-
-    def key_text(self, node: Node, key: str) -> str:
-        """Texte brut d'une clé du nœud lui-même (``DisplayName``…), vide si absente."""
-        lines = self.lines(node.file)
-        if node.line <= 0 or node.line > len(lines):
-            return ""
-        head = re.match(r"^(\s*)(- )?", lines[node.line - 1])
-        indent = len(head.group(1)) + (2 if head.group(2) else 0)
-        pattern = re.compile(r"^ {%d}%s:\s*(.*)$" % (indent, re.escape(key)))
-        for text in lines[node.line:min(node.end_line - 1, len(lines))]:
-            if text.startswith(" " * indent + "Children:"):
-                break
-            match = pattern.match(text)
-            if match:
-                return match.group(1).strip()
-        return ""
-
-
-def localized_text(raw: str) -> str:
-    """Texte (``Text``, sinon ``TextId``) d'un ``LocalizedText`` écrit en JSON sur une ligne."""
-    raw = raw.strip()
-    if raw.startswith("{"):
-        try:
-            data = json.loads(raw)
-        except ValueError:
-            return ""
-        return str(data.get("Text") or data.get("TextId") or "") if isinstance(data, dict) else ""
-    return raw.strip("\"'")
 
 
 def short_name(name: str) -> str:
@@ -240,7 +181,7 @@ class _Analyzer:
     def __init__(self, project: OptixProject) -> None:
         self.project = project
         self.types = project.types_by_name
-        self.raw = _RawLines()
+        self.raw = RawLines()
         self._root_cache: dict[str, str] = {}
         self._owner: dict[int, Node | None] = {}
         self.units: dict[str, _Unit] = {}

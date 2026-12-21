@@ -113,6 +113,20 @@ _KV_RE = re.compile(rb"^( *)([A-Za-z]+): ?(.*)$")
 STAT_KEYS = ("TotalNodeCount", "Objects", "ObjectTypes", "Variables", "Methods", "References", "Files")
 
 
+_DEPENDENCY_KEY = re.compile(rb"^( *)(\d+):\s*$")
+
+
+@dataclass(slots=True)
+class Dependency:
+    """Un module déclaré dans ``Dependencies`` (clé = index de namespace, ``ns=7`` CoreBase…)."""
+
+    index: int
+    uri: str = ""
+    module: str = ""
+    version: str = ""
+    line: int = 0  # ligne de la clé dans le ``.optix`` (1-based)
+
+
 @dataclass(slots=True)
 class OptixMeta:
     """En-tête d'un ``.optix`` lu octet par octet (ne lève jamais)."""
@@ -120,6 +134,8 @@ class OptixMeta:
     name: str = ""
     guid: str = ""
     product_version: str = ""
+    namespace_index: int | None = None  # ``ProjectNamespaceIndex`` : namespace des nœuds du projet
+    dependencies: list[Dependency] = field(default_factory=list)
     statistics: dict[str, int] = field(default_factory=dict)
     nodes_root: str = ""
     stats_start: int = -1  # ligne ``Statistics:`` (0-based), -1 si absente
@@ -127,11 +143,28 @@ class OptixMeta:
 
 
 def parse_optix(lines: Sequence[bytes]) -> OptixMeta:
-    """Lit l'en-tête, les statistiques et le pointeur racine d'un ``.optix``."""
+    """Lit l'en-tête, les dépendances, les statistiques et le pointeur racine d'un ``.optix``."""
     meta = OptixMeta()
     in_stats = False
     stats_indent = -1
+    deps_indent = -1  # indentation de ``Dependencies:`` tant que l'on est dans le bloc
     for line_no, line in enumerate(lines):
+        if deps_indent >= 0:
+            indent = len(line) - len(line.lstrip(b" "))
+            if line.strip() and indent > deps_indent:
+                key = _DEPENDENCY_KEY.match(line)
+                if key:
+                    meta.dependencies.append(Dependency(int(key.group(2)), line=line_no + 1))
+                    continue
+                match = _KV_RE.match(line)
+                if match and meta.dependencies:
+                    value = match.group(3).strip().strip(b"'\"").decode("utf-8", "replace")
+                    attribute = {b"Uri": "uri", b"Module": "module", b"Version": "version"}.get(match.group(2))
+                    if attribute:
+                        setattr(meta.dependencies[-1], attribute, value)
+                continue
+            if line.strip():
+                deps_indent = -1
         match = _KV_RE.match(line)
         if in_stats:
             if match and len(match.group(1)) > stats_indent:
@@ -147,7 +180,9 @@ def parse_optix(lines: Sequence[bytes]) -> OptixMeta:
                 meta.nodes_root = line.split(b"- File:", 1)[1].strip().strip(b"'\"").decode("utf-8", "replace")
             continue
         indent, key, value = len(match.group(1)), match.group(2), match.group(3).strip()
-        if key == b"Statistics":
+        if key == b"Dependencies":
+            deps_indent = indent
+        elif key == b"Statistics":
             in_stats = True
             stats_indent = indent
             meta.stats_start = line_no
@@ -157,9 +192,28 @@ def parse_optix(lines: Sequence[bytes]) -> OptixMeta:
             meta.guid = value.decode("ascii", "replace")
         elif key == b"ProductVersion":
             meta.product_version = value.decode("ascii", "replace")
+        elif key == b"ProjectNamespaceIndex" and value.isdigit():
+            meta.namespace_index = int(value)
     if in_stats:
         meta.stats_end = len(lines)
     return meta
+
+
+def read_optix_meta(folder: str) -> OptixMeta:
+    """En-tête du ``.optix`` du dossier ; vide s'il est absent ou illisible."""
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        return OptixMeta()
+    for name in names:
+        path = os.path.join(folder, name)
+        if name.lower().endswith(OPTIX_SUFFIX) and os.path.isfile(path):
+            try:
+                with open(path, "rb") as fh:
+                    return parse_optix(fh.read().splitlines())
+            except OSError:
+                return OptixMeta()
+    return OptixMeta()
 
 
 # --------------------------------------------------------------------------- références « - File: »
