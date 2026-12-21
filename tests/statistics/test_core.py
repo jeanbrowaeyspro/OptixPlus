@@ -278,3 +278,46 @@ def test_relative_link_is_resolved_from_the_variable_that_carries_it(tmp_path):
     path.write_text(text + _label("LabelSpare", "../../../../CommDrivers/CODESYSDriver/PlcA/Tags/Spare"), encoding="utf-8")
     result = stats.compute(str(folder))
     assert result.tags_used == base + 1  # sans la correction, le chemin ne résout pas : Spare resterait inutilisé
+
+
+def _netsolution(folder, code: str) -> None:
+    target = folder / "ProjectFiles" / "NetSolution"
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "Logic1.cs").write_text(code, encoding="utf-8")
+
+
+def test_tags_written_in_netlogic_code_are_counted_apart(tmp_path):
+    folder = make_project(tmp_path, name="Demo6")
+    _netsolution(
+        folder,
+        "public class Logic1 : BaseNetLogic\n{\n"
+        '    string a = $"/Objects/{Project.Current.BrowseName}/CommDrivers/CODESYSDriver/PlcA/Tags/Spare@Value";\n'
+        '    string b = "/Objects/Demo6/CommDrivers/CODESYSDriver/PlcA/Tags/Counters";\n'
+        '    string c = "/Objects/Demo6/CommDrivers/CODESYSDriver/PlcA/Tags/Pressure";  // déjà utilisé\n'
+        "}\n",
+    )
+    result = stats.compute(str(folder))
+    a = next(s for s in result.stations if s.name == "PlcA")
+    assert result.tags_netlogic == 2 and a.tags_netlogic == 2  # Spare et Counters (Count1 déjà utilisé)
+    assert result.tags_total - result.tags_used - result.tags_netlogic == 0
+    assert not any("NetLogic" in w for w in result.warnings)  # code lu, classe trouvée
+
+
+def test_netlogic_code_with_computed_part_matches_any_name(tmp_path):
+    folder = make_project(tmp_path, name="Demo7")
+    _netsolution(
+        folder,
+        "public class Logic1 : BaseNetLogic\n{\n"
+        '    string a = $"CommDrivers/CODESYSDriver/PlcA/Tags/{name}";\n'
+        "}\n",
+    )
+    result = stats.compute(str(folder))
+    assert result.tags_netlogic == 2  # Spare et Counters, les seuls que le projet n'utilise pas
+
+
+def test_netlogic_without_class_of_same_name_is_a_warning(tmp_path):
+    folder = make_project(tmp_path, name="Demo8")
+    _netsolution(folder, "public class OtherName : BaseNetLogic { }\n")
+    result = stats.compute(str(folder))
+    assert result.netlogic_without_class == ["Logic1"]
+    assert any("Logic1" in w for w in result.warnings)

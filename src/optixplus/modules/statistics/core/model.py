@@ -39,6 +39,7 @@ class StationStats:
     structures: int = 0  # dont structures (TagStructure)
     tags_used: int = 0  # tags (structures comprises) référencés quelque part dans le projet
     tags_used_approximate: bool = False  # vrai si un chemin dynamique (``{0}``) en a marqué
+    tags_netlogic: int = 0  # tags non utilisés par le projet mais cités dans le code C# (probable)
 
 
 @dataclass
@@ -112,6 +113,9 @@ class ProjectStatistics:
     structures_total: int = 0
     tags_used: int = 0  # voir ``stats`` : tags référencés par un lien, un pointeur…, projet entier
     tags_used_approximate: bool = False
+    #: Tags non comptés dans ``tags_used`` dont le chemin est écrit dans le code C# des NetLogic
+    #: (utilisation probable) ; inutilisés = total − utilisés − ceux-ci.
+    tags_netlogic: int = 0
     # --- pages
     pages: list[PageStats] = field(default_factory=list)  # toutes les vues, principales d'abord
     main_pages: int = 0
@@ -126,6 +130,7 @@ class ProjectStatistics:
     # --- autres objets
     alarms: int = 0
     netlogic: int = 0
+    netlogic_without_class: list[str] = field(default_factory=list)  # NetLogic sans classe C# de même nom
     loggers: int = 0  # DataLogger + EventLogger
     # --- fichiers du projet
     image_files: int = 0

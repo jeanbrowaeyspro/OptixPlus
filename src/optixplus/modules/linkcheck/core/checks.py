@@ -31,7 +31,7 @@ import re
 from dataclasses import dataclass
 
 from ....common.i18n import tr, tr_noop
-from ....common.optix import model
+from ....common.optix import model, netsolution
 from ....common.optix.model import Node, OptixProject
 from ....common.optix.project import read_optix_meta
 from ....common.optix.raw import RawLines, localized_parts
@@ -97,7 +97,6 @@ _DECIMAL = re.compile(r"(?<![\w.])\d+\.\d+(?![\w.])")
 _DIVISOR = re.compile(r"/\s*\{(\d+)\}")
 _SOURCE = re.compile(r"^Source(\d+)$")
 _TEXT_ID = re.compile(r'"NamespaceIndex"\s*:\s*(\d+)\s*,\s*"TextId"\s*:\s*"((?:[^"\\]|\\.)*)"')
-_CLASS = re.compile(r"\bclass\s+([A-Za-z_]\w*)")
 
 
 @dataclass(frozen=True)
@@ -300,10 +299,10 @@ class _Checker:
 
     # ---- NetLogic --------------------------------------------------------------------------
     def netlogic(self) -> None:
-        folder = os.path.join(self.project.folder, "ProjectFiles", "NetSolution")
-        classes = _cs_classes(folder)
-        if classes is None:
-            return
+        sources = netsolution.read_sources(self.project.folder)
+        if sources is None:
+            return  # pas de code C# (runtime déployé, projet sans NetLogic) : rien à comparer
+        classes = netsolution.class_names(sources)
         for node in self.project.all_nodes:
             is_logic = node.type == "NetLogic" if node.supertype is None else node.supertype == "NetLogic"
             if is_logic and node.name not in classes:
@@ -328,26 +327,6 @@ def _is_tag_path(project: OptixProject, link: Node) -> bool:
         return True
     target, code, _detail = project.resolve(link.value, link.parent)
     return code == "ok" and "/CommDrivers/" in target.path()
-
-
-def _cs_classes(folder: str) -> set[str] | None:
-    """Noms des classes C# des ``.cs`` du dossier (sous-dossiers compris, hors bin/obj) ; None sans ``.cs``."""
-    if not os.path.isdir(folder):
-        return None
-    classes: set[str] = set()
-    found = False
-    for root, dirs, files in os.walk(folder):
-        dirs[:] = [d for d in dirs if d.lower() not in ("bin", "obj", ".vs")]
-        for name in files:
-            if not name.lower().endswith(".cs"):
-                continue
-            found = True
-            try:
-                with open(os.path.join(root, name), encoding="utf-8-sig", errors="replace") as fh:
-                    classes.update(_CLASS.findall(fh.read()))
-            except OSError:
-                continue
-    return classes if found else None
 
 
 def _optix_file(folder: str) -> str:

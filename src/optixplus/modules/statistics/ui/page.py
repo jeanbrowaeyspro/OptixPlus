@@ -84,7 +84,7 @@ def _used_tags_tip() -> str:
         "Tags referenced anywhere in the project (links, pointers, converters, alarms, loggers…). "
         "A referenced structure uses all its tags; a tag does not use its parent structure. "
         "A dynamic path ({0}) marks every tag it can reach, so the figure is approximate (≈). "
-        "Access from NetLogic code is not detected."
+        "Tags whose path is written in the C# code of the NetLogic are counted apart, as probably used by NetLogic."
     )
 
 
@@ -380,11 +380,14 @@ class StatisticsPage(QWidget):
             )
         )
         approx = "≈ " if r.tags_used_approximate else ""
-        card.add_text(
-            tr("Used tags: {used} · Unused tags: {unused}").format(
-                used=f"{approx}{r.tags_used}", unused=f"{approx}{r.tags_total - r.tags_used}"
+        unused = f"{approx}{r.tags_total - r.tags_used - r.tags_netlogic}"
+        if r.tags_netlogic:
+            text = tr("Used tags: {used} · Used by NetLogic (probable): {netlogic} · Unused tags: {unused}").format(
+                used=f"{approx}{r.tags_used}", netlogic=f"≈ {r.tags_netlogic}", unused=unused
             )
-        ).setToolTip(_used_tags_tip())
+        else:
+            text = tr("Used tags: {used} · Unused tags: {unused}").format(used=f"{approx}{r.tags_used}", unused=unused)
+        card.add_text(text).setToolTip(_used_tags_tip())
         return card
 
     def _pages_card(self, r: ProjectStatistics) -> QWidget:

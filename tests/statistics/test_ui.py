@@ -272,3 +272,13 @@ def test_used_and_unused_tags_are_shown(ui):
     assert "Tags utilisés : ≈ 120 · Tags inutilisés : ≈ 30" in _labels(page)
     header = page.tables["stations"].model().headerData(5, Qt.Orientation.Horizontal, Qt.ItemDataRole.ToolTipRole)
     assert "NetLogic" in header
+
+
+def test_stations_card_shows_tags_probably_used_by_netlogic(ui):
+    _controller, page, _calls = ui
+    result = make_statistics()
+    result.tags_netlogic = 3
+    page.show_result(result)
+    text = next(t for t in _labels(page) if "NetLogic (probable)" in t)
+    assert "≈ 3" in text
+    assert text.endswith(f"Tags inutilisés : ≈ {result.tags_total - result.tags_used - 3}")

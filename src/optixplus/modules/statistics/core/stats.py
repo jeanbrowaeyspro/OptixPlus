@@ -31,9 +31,11 @@ sous un tag (propriété, ``@Value``) utilise ce tag.
 - Un chemin dynamique (``{0}`` d'un ``StringFormatter``) devient une expression régulière (``{0}`` → chiffres)
   ; tous les tags qu'elle peut viser sont marqués utilisés et le total est signalé approximatif (« ≈ »).
   Choix : mieux vaut un peu trop de tags utilisés qu'un tag réellement lu déclaré inutile.
-- Un accès par NetLogic C# (chemin écrit dans le code) n'est pas détecté : un avertissement l'indique si le
-  projet contient des NetLogic.
-- Inutilisés = synchronisés − utilisés.
+- Un accès par NetLogic C# : les chemins de tags écrits dans les chaînes des ``.cs`` de
+  ``ProjectFiles/NetSolution`` (``common.optix.netsolution``) marquent leurs tags « utilisés par NetLogic
+  (probable) », comptés à part (``tags_netlogic``) ; une partie calculée du chemin (``{index}``) vaut
+  n'importe quel nom. Sans code C# (runtime déployé), un avertissement indique que ces accès ne sont pas vus.
+- Inutilisés = synchronisés − utilisés − utilisés par NetLogic.
 
 Pages et onglets : deux conventions
 -----------------------------------
@@ -77,6 +79,7 @@ from collections import deque
 from dataclasses import dataclass, field
 
 from optixplus.common.i18n import tr
+from optixplus.common.optix import netsolution
 from optixplus.common.optix import project as optix_project
 from optixplus.common.optix.model import Node, OptixProject
 from optixplus.common.optix.raw import RawLines, localized_text
@@ -485,9 +488,22 @@ def compute(
             result.netlogic += 1
         elif base in ("DataLogger", "EventLogger"):
             result.loggers += 1
-    _mark_used(result, an.used_refs, tag_index)
-    if result.netlogic:
+    sources = netsolution.read_sources(folder)
+    code_refs = netsolution.tag_paths(sources, project.name) if sources else set()
+    _mark_used(result, an.used_refs, tag_index, code_refs)
+    if result.netlogic and sources is None:
         result.warnings.append(tr("Tags used only from NetLogic code are not counted as used."))
+    elif sources is not None:
+        classes = netsolution.class_names(sources)
+        result.netlogic_without_class = sorted(
+            {n.name for n in project.all_nodes if _is_netlogic(n) and n.name not in classes}
+        )
+        if result.netlogic_without_class:
+            result.warnings.append(
+                tr("NetLogic without a C# class of the same name (the code does not run): {names}").format(
+                    names=", ".join(result.netlogic_without_class)
+                )
+            )
     if result.structures_total:
         result.warnings.append(
             tr("A structure that is used counts as used with all its tags; a tag used on its own does not make its structure count as used.")
@@ -586,8 +602,30 @@ def _stations(result: ProjectStatistics, root: Node | None, ticker: _Ticker) -> 
 _DYNAMIC_INDEX = re.compile(r"\{\d+\}")
 
 
-def _mark_used(result: ProjectStatistics, refs: set[str], index: dict[str, tuple[StationStats, bool]]) -> None:
-    """Calcule les tags utilisés (voir « Tags utilisés » en tête de module) ; une passe sur les références."""
+def _is_netlogic(node: Node) -> bool:
+    """Nœud NetLogic associé à une classe C# par son nom : ``Type: NetLogic`` ou type qui en dérive."""
+    return node.type == "NetLogic" if node.supertype is None else node.supertype == "NetLogic"
+
+
+def _pattern(ref: str, placeholder: re.Pattern[str], wildcard: str) -> re.Pattern[str]:
+    return re.compile("".join(
+        wildcard if placeholder.fullmatch(part) else re.escape(part)
+        for part in re.split(f"({placeholder.pattern})", ref)
+    ))
+
+
+_CODE_WILDCARD = re.compile(re.escape(netsolution.WILDCARD))
+
+
+def _mark_used(
+    result: ProjectStatistics,
+    refs: set[str],
+    index: dict[str, tuple[StationStats, bool]],
+    code_refs: set[str] = frozenset(),
+) -> None:
+    """Calcule les tags utilisés (voir « Tags utilisés » en tête de module) ; une passe sur les références.
+
+    ``code_refs`` : chemins cités dans le code C# des NetLogic, comptés à part (``tags_netlogic``)."""
     if not index:
         return
     ordered = sorted(index)
@@ -603,28 +641,40 @@ def _mark_used(result: ProjectStatistics, refs: set[str], index: dict[str, tuple
                 target.add(ordered[i])
                 i += 1
 
+    def mark_path(ref: str, target: set[str]) -> None:
+        path = ref
+        while path and _TAG_RE.match(path):  # un chemin sous un tag (propriété) utilise ce tag
+            if path in index:
+                mark(path, target)
+                break
+            path = path.rpartition("/")[0]
+
     patterns: set[str] = set()
     for ref in refs:
         if "{" in ref:
             patterns.add(ref)
-            continue
-        path = ref
-        while path and _TAG_RE.match(path):  # un chemin sous un tag (propriété) utilise ce tag
-            if path in index:
-                mark(path, used)
-                break
-            path = path.rpartition("/")[0]
-    for ref in patterns:
+        else:
+            mark_path(ref, used)
+    def mark_pattern(ref: str, regex: re.Pattern[str], target: set[str]) -> None:
         literal = ref.split("{", 1)[0]
-        regex = re.compile("".join(
-            r"\d+" if _DYNAMIC_INDEX.fullmatch(part) else re.escape(part)
-            for part in re.split(r"(\{\d+\})", ref)
-        ))
         i = bisect_left(ordered, literal)
         while i < len(ordered) and ordered[i].startswith(literal):
             if regex.fullmatch(ordered[i]):
-                mark(ordered[i], approximate)
+                mark(ordered[i], target)
             i += 1
+
+    for ref in patterns:
+        mark_pattern(ref, _pattern(ref, _DYNAMIC_INDEX, r"\d+"), approximate)
+    code: set[str] = set()
+    for ref in code_refs:
+        if netsolution.WILDCARD in ref:
+            mark_pattern(ref, _pattern(ref, _CODE_WILDCARD, r"[^/]+"), code)
+        else:
+            mark_path(ref, code)
+    code -= used | approximate
+    for path in code:
+        index[path][0].tags_netlogic += 1
+    result.tags_netlogic = len(code)
     for path in used | approximate:
         station = index[path][0]
         station.tags_used += 1
