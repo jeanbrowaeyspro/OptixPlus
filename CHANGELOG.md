@@ -4,6 +4,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les ve
 
 ## [Non publié]
 
+### Ajouté
+- Les erreurs de démarrage sont écrites dans `demarrage-AAAAMMJJ.log` (même dossier) même quand le journal normal n'a pas pu s'ouvrir, et le journal est actif dès les premières lignes du démarrage. Les erreurs des autres fils, celles des destructeurs et les messages de Qt sont désormais journalisés (boîte d'erreur seulement pour le fil de l'interface).
+
 ### Modifié
 - Journal de l'application : un fichier par jour (`optixplus-AAAAMMJJ.log`) conservé 14 jours, dans `%LOCALAPPDATA%\OptixPlus\logs` (et non plus dans `%APPDATA%`). Chaque ligne porte l'heure à la milliseconde, le niveau, le fil, le logger et la fonction, avec l'exception complète. Les phases (démarrage, traitements longs) sont journalisées avec leur durée. La désinstallation propose aussi de supprimer ce dossier.
 

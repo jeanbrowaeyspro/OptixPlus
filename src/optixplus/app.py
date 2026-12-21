@@ -14,16 +14,17 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-import traceback
+from contextlib import ExitStack
 from pathlib import Path
 
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from .common import i18n, logging_setup, paths, qt_translation, startup, win32, workers
+from .common import i18n, logging_setup, paths, qt_translation, safety_net, startup, win32, workers
 from .common.i18n import tr
 from .common.settings import Settings
 from .common.single_instance import SingleInstance
 from .common.theme import install_manager
+from .common.timing import timed
 from .shell.context import LaunchMode
 from .version import APP_ID, APP_NAME, ORGANIZATION, __version__, is_portable
 
@@ -118,21 +119,19 @@ def run_migration(tasks_text: str, settings: Settings) -> None:
         QMessageBox.information(None, APP_NAME, "\n".join(lines))
 
 
-def _install_excepthook() -> None:
-    """Sans console, une exception non gérée serait invisible : journal + message, sans quitter."""
-
-    def hook(exc_type, exc, tb):
-        text = "".join(traceback.format_exception(exc_type, exc, tb))
-        log.error("Exception non gérée :\n%s", text)
-        if QApplication.instance() is not None:
-            QMessageBox.critical(
-                None, APP_NAME, tr("An unexpected error occurred:\n{error}\n\nDetails are in the log.").format(error=exc)
-            )
-
-    sys.excepthook = hook
-
-
 def main(argv: list[str] | None = None) -> int:
+    # Journal et filet global avant tout : une erreur de démarrage doit laisser une trace.
+    logging_setup.configure()
+    safety_net.install()
+    boot = ExitStack()  # mesure du démarrage, close() avant la boucle d'événements
+    boot.enter_context(timed("Démarrage jusqu'à la fenêtre prête", log))
+    try:
+        return _run(argv, boot)
+    finally:
+        boot.close()
+
+
+def _run(argv: list[str] | None, boot: ExitStack) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     win32.set_app_user_model_id(APP_ID)
 
@@ -154,9 +153,6 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         QMessageBox.warning(None, APP_NAME, tr("OptixPlus is already running but does not respond."))
         return 1
-
-    logging_setup.configure()
-    _install_excepthook()
 
     mode = detect_mode(args)
     log.info(
@@ -197,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             controller.show_main_window()
 
+    boot.close()
     code = app.exec()
     instance.release()
     return workers.exit_code(code)
