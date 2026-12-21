@@ -40,8 +40,8 @@ def test_skip_this_version_is_remembered(controller, monkeypatch):
     controller.check_for_updates()
     assert wait_until(lambda: controller.updates.dialog is not None)
     controller.updates.dialog.skip_button.click()
-    assert controller.updates.settings.skipped_version == "1.2.0"
-    assert json.loads(controller.context.settings.path.read_text(encoding="utf-8"))["updates"]["skipped_version"] == "1.2.0"
+    assert controller.updates.settings.skipped_version == "1.2"
+    assert json.loads(controller.context.settings.path.read_text(encoding="utf-8"))["updates"]["skipped_version"] == "1.2"
 
 
 def test_manual_check_says_when_up_to_date_or_failed(controller, message_boxes, monkeypatch):

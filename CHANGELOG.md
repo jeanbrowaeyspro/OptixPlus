@@ -1,10 +1,11 @@
 # Nouveautés
 
-Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/).
+Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). À partir de 1.2.4 : versions d'essai `X.Y.n` (préversions), livraisons `X.Y`.
 
-## [Non publié]
+## [1.2.4]
 
 ### Ajouté
+- Paramètres › Mises à jour : la case "Inclure les versions d'essai" (décochée par défaut) propose aussi les versions d'essai. La recherche ne lit plus que la dernière version en ligne et compare les numéros indice par indice (1.3 < 1.3.1 < 1.3.2 < 1.4).
 - Les erreurs de démarrage sont écrites dans `demarrage-AAAAMMJJ.log` (même dossier) même quand le journal normal n'a pas pu s'ouvrir, et le journal est actif dès les premières lignes du démarrage. Les erreurs des autres fils, celles des destructeurs et les messages de Qt sont désormais journalisés (boîte d'erreur seulement pour le fil de l'interface).
 - Link Checker : nouvel onglet "Contrôles du projet", avec filtre par catégorie : fichier inclus absent, illisible ou invalide, fichier sans retour à la ligne final, `Id` ou nom de type en double, propriété liée qui garde une `ModellingRule`, format de StringFormatter non pris en charge, constante décimale dans une expression, division par un tag automate, tag `Duration` affiché avec un format numérique, table de traduction incohérente, textes traduits absents de la table, NetLogic sans classe C#, module déclaré mais inutilisé.
 - Link Checker : la valeur fixe d'un pointeur vers un nœud absent est signalée comme lien cassé bloquant (Studio n'ouvre plus le projet).

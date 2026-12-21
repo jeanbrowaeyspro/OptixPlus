@@ -1,6 +1,6 @@
 """Nouveautés : lecture du ``CHANGELOG.md`` embarqué, découpé par version.
 
-Sans Qt. Format « Keep a Changelog » : une section ``## [X.Y.Z] - date`` par version, et
+Sans Qt. Format « Keep a Changelog » : une section ``## [X.Y.n]`` (essai) ou ``## [X.Y]`` (livraison) par version, et
 ``## [Non publié]`` pour ce qui n'est pas encore sorti.
 """
 
@@ -21,7 +21,7 @@ _HEADING = re.compile(r"^##\s+\[(?P<title>[^\]]+)\](?:\s*[-–—]\s*(?P<date>.+
 
 @dataclass(frozen=True)
 class Section:
-    title: str  # « 1.2.0 » ou « Non publié »
+    title: str  # « 1.2.4 », « 1.3 » ou « Non publié »
     date: str
     body: str
 

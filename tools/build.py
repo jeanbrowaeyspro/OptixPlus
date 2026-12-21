@@ -4,13 +4,11 @@ Usage :
     .venv\\Scripts\\python tools\\build.py                  # installateur + portable
     .venv\\Scripts\\python tools\\build.py --no-installer   # application (onedir) seule
     .venv\\Scripts\\python tools\\build.py --no-portable    # sans l'exécutable portable
-    .venv\\Scripts\\python tools\\build.py --notes 1.0.0    # notes de version (section du CHANGELOG)
     .venv\\Scripts\\python tools\\build.py --no-startup-test  # sans l'essai de démarrage du paquet
 
-Résultats dans ``dist/`` : ``OptixPlus/`` (l'application), ``OptixPlus-Setup-X.Y.Z.exe``,
-``OptixPlus-Portable-X.Y.Z.exe`` (mode découverte, un seul fichier) et un ``.sha256`` pour
-chacun. Le même script sert à ``publier.cmd`` (publication depuis le poste de développement) et
-au workflow de secours ``release.yml``.
+Résultats dans ``dist/`` : ``OptixPlus/`` (l'application), ``OptixPlus-Setup-<version>.exe``,
+``OptixPlus-Portable-<version>.exe`` (mode découverte, un seul fichier) et un ``.sha256`` pour
+chacun. Lancé par ``publier.cmd`` (étape de construction de ``publication.json``).
 """
 
 from __future__ import annotations
@@ -35,7 +33,6 @@ BUILD_INFO = PACKAGE / "_build_info.py"
 EMBEDDED_CHANGELOG = PACKAGE / "resources" / "CHANGELOG.md"
 
 sys.path.insert(0, str(SRC))
-from optixplus.update import changelog  # noqa: E402
 from optixplus.version import APP_NAME, ORGANIZATION, __version__  # noqa: E402
 
 ISCC_CANDIDATES = [
@@ -51,9 +48,9 @@ def log(message: str) -> None:
 
 
 def version_tuple(version: str) -> tuple[int, int, int, int]:
-    core = version.split("-")[0].split("+")[0]
-    major, minor, patch = (int(p) for p in core.split("."))
-    return major, minor, patch, 0
+    """``X.Y`` (livraison) ou ``X.Y.n`` (essai) en quatre nombres pour Windows."""
+    numbers = [int(p) for p in version.split(".")] + [0, 0]
+    return numbers[0], numbers[1], numbers[2], 0
 
 
 def write_version_info() -> Path:
@@ -249,27 +246,12 @@ def folder_size(path: Path) -> int:
     return sum(f.stat().st_size for f in path.rglob("*") if f.is_file())
 
 
-def release_notes(version: str) -> str:
-    """Section du CHANGELOG pour ``version`` (notes de la release GitHub)."""
-    sections = changelog.parse((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
-    for section in sections:
-        if section.title == version:
-            return section.body.strip() + "\n"
-    raise SystemExit(f"aucune section [{version}] dans CHANGELOG.md")
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--no-installer", action="store_true", help="construire l'application (onedir) seule")
     parser.add_argument("--no-portable", action="store_true", help="ne pas construire l'exécutable portable")
     parser.add_argument("--no-startup-test", action="store_true", help="sans l'essai de démarrage du paquet")
-    parser.add_argument("--notes", metavar="VERSION", help="afficher les notes de version et s'arrêter")
     args = parser.parse_args(argv)
-
-    if args.notes:
-        sys.stdout.reconfigure(encoding="utf-8")
-        sys.stdout.write(release_notes(args.notes))
-        return 0
 
     write_version_info()
     prepare_sources()

@@ -40,35 +40,34 @@ class UpdateError(Exception):
 
 
 # --------------------------------------------------------------------------- versions
-_VERSION = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
+_VERSION = re.compile(r"^v?(\d+)\.(\d+)(?:\.(\d+))?$")
 
 
 @dataclass(frozen=True, order=False)
 class Version:
-    """Version sémantique ``X.Y.Z[-préversion]`` ; une préversion précède la version finale."""
+    """Numéro de version : livraison ``X.Y`` (ou ``X.Y.0``), version d'essai ``X.Y.n`` (n > 0).
+
+    Comparaison indice par indice : ``2.8 < 2.8.1 < 2.8.2 < 2.9``.
+    """
 
     major: int
     minor: int
-    patch: int
-    prerelease: tuple[str, ...] = ()
+    patch: int = 0
 
     @classmethod
     def parse(cls, text: str) -> Version:
         match = _VERSION.match(text.strip())
         if match is None:
             raise ValueError(f"version invalide : {text!r}")
-        pre = tuple(match.group(4).split(".")) if match.group(4) else ()
-        return cls(int(match.group(1)), int(match.group(2)), int(match.group(3)), pre)
+        return cls(int(match.group(1)), int(match.group(2)), int(match.group(3) or 0))
 
     @property
-    def is_prerelease(self) -> bool:
-        return bool(self.prerelease)
+    def is_test(self) -> bool:
+        """Version d'essai (``X.Y.n``, n > 0)."""
+        return self.patch != 0
 
-    def _key(self) -> tuple:
-        # Version finale après toutes ses préversions ; identifiants numériques avant
-        # les identifiants textuels, comparés numériquement (règles semver).
-        pre = tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in self.prerelease)
-        return (self.major, self.minor, self.patch, 0 if self.prerelease else 1, pre)
+    def _key(self) -> tuple[int, int, int]:
+        return (self.major, self.minor, self.patch)
 
     def __lt__(self, other: Version) -> bool:
         return self._key() < other._key()
@@ -83,8 +82,8 @@ class Version:
         return self._key() >= other._key()
 
     def __str__(self) -> str:
-        base = f"{self.major}.{self.minor}.{self.patch}"
-        return f"{base}-{'.'.join(self.prerelease)}" if self.prerelease else base
+        base = f"{self.major}.{self.minor}"
+        return f"{base}.{self.patch}" if self.patch else base
 
 
 # --------------------------------------------------------------------------- releases
@@ -175,7 +174,12 @@ def urlopen(request, timeout: float = TIMEOUT_S):
 def _get_json(url: str, opener: Opener) -> object:
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": f"{APP_NAME}/{__version__}", "Accept": "application/vnd.github+json"},
+        # Sans cache : une version publiée à l'instant doit être vue tout de suite.
+        headers={
+            "User-Agent": f"{APP_NAME}/{__version__}",
+            "Accept": "application/vnd.github+json",
+            "Cache-Control": "no-cache",
+        },
     )
     try:
         with opener(request, timeout=TIMEOUT_S) as response:
@@ -196,13 +200,16 @@ def _get_json(url: str, opener: Opener) -> object:
 
 
 def latest_release(include_prereleases: bool = False, opener: Opener = urlopen) -> Release | None:
-    """Dernière release publiée (préversions comprises si demandé), ou ``None``."""
+    """Dernière version en ligne, ou ``None`` : une seule release lue.
+
+    Sans les versions d'essai : la dernière livraison (``/releases/latest``, qui ignore les
+    préversions). Avec : la release publiée le plus récemment, essai ou livraison.
+    """
     if not include_prereleases:
         data = _get_json(f"{API_URL}/latest", opener)
         return release_from_json(data) if isinstance(data, dict) else None
-    data = _get_json(f"{API_URL}?per_page=20", opener)
-    releases = [r for r in (release_from_json(d) for d in data or []) if r is not None] if isinstance(data, list) else []
-    return max(releases, key=lambda r: r.version._key(), default=None)
+    data = _get_json(f"{API_URL}?per_page=1", opener)
+    return release_from_json(data[0]) if isinstance(data, list) and data else None
 
 
 def available_update(
