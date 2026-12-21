@@ -68,6 +68,22 @@ def _never_elevated(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_blocking_dialog(monkeypatch):
+    """Garde-fou : un ``exec`` réel de boîte de dialogue bloquerait la suite (personne ne répond).
+
+    ``QDialog.exec`` et ``QMessageBox.exec`` font échouer le test ; un test qui doit passer par
+    là remplace explicitement ``exec`` (ou ouvre la boîte avec ``show()``).
+    """
+    from PySide6.QtWidgets import QDialog, QMessageBox
+
+    def forbidden(self, *args, **kwargs):
+        pytest.fail(f"{type(self).__name__}.exec() réel appelé : remplacer exec ou utiliser la fixture message_boxes")
+
+    monkeypatch.setattr(QDialog, "exec", forbidden)
+    monkeypatch.setattr(QMessageBox, "exec", forbidden)
+
+
+@pytest.fixture(autouse=True)
 def _restore_language(qapp):
     """Après chaque test : catalogue de l'application et traducteur de Qt remis à l'état d'avant.
 

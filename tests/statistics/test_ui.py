@@ -7,7 +7,7 @@ import os
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QFileDialog, QLabel, QMessageBox
+from PySide6.QtWidgets import QFileDialog, QLabel
 
 from optixplus.common.i18n import tr
 from optixplus.common.progress import Cancelled, Progress
@@ -121,18 +121,16 @@ def test_cancel_stops_the_analysis(ui, monkeypatch):
     assert page.summary.text() == "Analyse annulée."
 
 
-def test_failure_shows_message(ui, monkeypatch):
+def test_failure_shows_message(ui, monkeypatch, message_boxes):
     _controller, page, _calls = ui
-    shown = []
 
     def fail(*args):
         raise RuntimeError("boom")
 
     monkeypatch.setattr(page_module, "_load_compute", lambda: fail)
-    monkeypatch.setattr(QMessageBox, "critical", staticmethod(lambda *a, **k: shown.append(a[2])))
     page.open_project("C:/demo/Demo")
     assert wait_until(lambda: not page.busy)
-    assert shown == ["boom"]
+    assert message_boxes.of("critical") == ["boom"]
     assert page.summary.text() == "Échec de l'analyse."
 
 

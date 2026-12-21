@@ -59,3 +59,20 @@ def test_timed_logs_failure_and_reraises(caplog):
                 raise RuntimeError("x")
     last = caplog.records[-1]
     assert last.levelno == logging.WARNING and "Échec : Phase B" in last.getMessage() and "RuntimeError" in last.getMessage()
+
+
+def test_message_boxes_fixture_replaces_critical_and_about(message_boxes):
+    from PySide6.QtWidgets import QMessageBox
+
+    assert QMessageBox.critical(None, "t", "grave") == QMessageBox.StandardButton.Ok
+    QMessageBox.about(None, "t", "propos")
+    assert message_boxes.of("critical") == ["grave"] and message_boxes.of("about") == ["propos"]
+
+
+def test_guard_fails_on_real_dialog_exec(qapp):
+    from PySide6.QtWidgets import QDialog, QMessageBox
+
+    with pytest.raises(pytest.fail.Exception):
+        QDialog().exec()
+    with pytest.raises(pytest.fail.Exception):
+        QMessageBox().exec()

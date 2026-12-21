@@ -31,8 +31,8 @@ def settle(seconds: float) -> None:
 class MessageBoxes:
     """Boîtes de message statiques simulées : hors écran, personne ne peut y répondre.
 
-    ``question`` répond ``answer`` (Oui par défaut) ; ``information`` et ``warning`` répondent
-    OK. Chaque boîte est relevée dans ``shown`` sous la forme ``(genre, texte)``. Fixture
+    ``question`` répond ``answer`` (Oui par défaut) ; ``information``, ``warning`` et
+    ``critical`` répondent OK ; ``about`` ne renvoie rien. Chaque boîte est relevée dans ``shown`` sous la forme ``(genre, texte)``. Fixture
     ``message_boxes`` ; ``install`` directement pour une fixture de module.
     """
 
@@ -44,9 +44,11 @@ class MessageBoxes:
         """Textes des boîtes d'un genre (``"question"``, ``"information"``, ``"warning"``)."""
         return [text for k, text in self.shown if k == kind]
 
-    def _fake(self, kind: str, answer):
+    def _fake(self, kind: str, answer, as_text: int = 2):
         def show(*args, **kwargs):
-            self.shown.append((kind, args[2] if len(args) > 2 else kwargs.get("text", "")))
+            self.shown.append((kind, args[as_text] if len(args) > as_text else kwargs.get("text", "")))
+            if kind == "about":
+                return None
             return self.answer if answer is None else answer
 
         return staticmethod(show)
@@ -55,3 +57,5 @@ class MessageBoxes:
         monkeypatch.setattr(QMessageBox, "question", self._fake("question", None))
         monkeypatch.setattr(QMessageBox, "information", self._fake("information", QMessageBox.StandardButton.Ok))
         monkeypatch.setattr(QMessageBox, "warning", self._fake("warning", QMessageBox.StandardButton.Ok))
+        monkeypatch.setattr(QMessageBox, "critical", self._fake("critical", QMessageBox.StandardButton.Ok))
+        monkeypatch.setattr(QMessageBox, "about", self._fake("about", None))
