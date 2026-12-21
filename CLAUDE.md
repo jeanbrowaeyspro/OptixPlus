@@ -15,6 +15,7 @@ OptixPlus réunit cinq utilitaires FactoryTalk Optix (Log Reader, Link Checker, 
 - Tests de threads, d'IPC ou d'attente (ceux qui échouent « une fois sur vingt ») : les répéter en boucle avant de les déclarer fiables, par exemple `1..30 | ForEach-Object { .venv\Scripts\python -m pytest tests\shell\test_single_instance.py -x -q -p no:cacheprovider; if ($LASTEXITCODE) { break } }` (PowerShell, un seul fichier ou un seul test, sans `-n auto`). Jamais de délai fixe : `wait_until`.
 - Traductions : `.venv\Scripts\python tools\i18n_check.py`
 - Icônes : `.venv\Scripts\python tools\make_icon.py`
+- Branches : travail et commits sur `essai`, `main` ne porte que les livraisons. Numéro dans `version.py` (essai `X.Y.n`, livraison `X.Y`), rubrique `## [X.Y.n]` / `## [X.Y]` du CHANGELOG. Publication : `publier.cmd`, réglé par `publication.json` (skills `publication-versions:publication-versions` et `optixplus:optixplus-publication`).
 
 ## Règles
 

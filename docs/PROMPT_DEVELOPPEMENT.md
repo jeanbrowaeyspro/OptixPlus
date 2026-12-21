@@ -94,8 +94,7 @@ OptixPlus/
     build.py                # PyInstaller en mode onedir, avec exclusions Qt
     i18n_check.py           # liste les chaînes non traduites ou orphelines
   installer/OptixPlus.iss   # script Inno Setup
-  publier.cmd, tools/publier.ps1 # publication depuis le poste de développement
-  .github/workflows/release.yml  # publication de secours, lancée à la main sur un tag vX.Y.Z existant
+  publier.cmd, publication.json  # publication depuis le poste de développement (script commun Publier.ps1)
   tests/
 ```
 
@@ -233,15 +232,15 @@ Le mode est détecté au démarrage, dans cet ordre : argument `--decouverte` ou
 
 ## 9. Mises à jour, À propos, Nouveautés
 
-- **Versions** : semver `X.Y.Z`, source unique `version.py`, tag Git `vX.Y.Z`. La première version publiée est la `1.0.0`.
+- **Versions** : source unique `version.py`. Jusqu'à 1.2.3 : semver `X.Y.Z`. Depuis 1.2.4 : essai `X.Y.n` (n > 0, préversion GitHub, branche `essai`), livraison `X.Y` (branche `main`), comparées indice par indice.
 - **Paramètres** :
   - recherche automatique activée ou non (activée par défaut) ;
   - fréquence : au démarrage, puis toutes les N heures, au choix entre quotidienne, hebdomadaire ou au démarrage seulement ;
-  - option « Inclure les préversions » (désactivée) ;
+  - option "Inclure les versions d'essai" (désactivée) ;
   - date de la dernière vérification affichée.
 - **Rechercher maintenant** : depuis le menu Aide, le tray et les Paramètres.
 - **Vérification** :
-  - `GET https://api.github.com/repos/jeanbrowaeyspro/OptixPlus/releases/latest` en HTTPS, via `urllib` (bibliothèque standard), dans un thread, avec un délai d'attente limité ;
+  - une seule release lue, sans cache : `GET https://api.github.com/repos/jeanbrowaeyspro/OptixPlus/releases/latest` (dernière livraison), ou `releases?per_page=1` si les versions d'essai sont incluses, en HTTPS, via `urllib` (bibliothèque standard), dans un thread, avec un délai d'attente limité ;
   - pas d'authentification, en respectant la limite de requêtes de GitHub ;
   - aucune donnée personnelle envoyée, en dehors d'un en-tête `User-Agent: OptixPlus/<version>`.
 - **Si une version est disponible** : une notification dans le tray et un dialogue qui affiche les notes de version, avec trois choix : Installer maintenant, Plus tard, Ignorer cette version.
@@ -275,7 +274,7 @@ Le mode est détecté au démarrage, dans cet ordre : argument `--decouverte` ou
   - importe les réglages de Log Reader (`%APPDATA%\pyFTOLogReader\settings.json`), de Link Checker et de Compare (registre QSettings, clé trouvée par le nom de l'outil sous `HKCU\Software\*`, sans écrire l'ancien nom d'éditeur dans le code) et d'Auto Validate (`%APPDATA%\OptixAutoValidate\config.json`) ; une section déjà présente dans OptixPlus n'est jamais écrasée ;
   - supprime la valeur Run `OptixAutoValidate` et propose de fermer le processus s'il tourne ;
   - ne supprime aucun fichier des anciens outils.
-- **Publication** : depuis le poste de développement par `publier.cmd` (`-Verifier` pour s'arrêter avant le tag). Il contrôle le dépôt et la confidentialité, lance les tests et le contrôle des traductions, construit avec `tools/build.py` (installateur, portable, SHA-256), pose le tag `vX.Y.Z`, pousse `main` et le tag, puis crée la release avec en notes la section du CHANGELOG. Le workflow GitHub Actions `release.yml` (`windows-latest`) fait la même chose en secours, lancé à la main sur un tag existant.
+- **Publication** : depuis le poste de développement, branche `essai`, par `publier.cmd` (script commun des applications de Jean, réglé par `publication.json` : confidentialité, tests, traductions, `tools/build.py`, installateur et portable joints avec leurs SHA-256, notes tirées du CHANGELOG). Pas de workflow de publication sur GitHub.
 - **Pré-requis sur le poste de Jean**, à installer avec son accord le moment venu :
   - Inno Setup 6 (`winget install JRSoftware.InnoSetup`), absent actuellement ;
   - un environnement virtuel `.venv` avec PySide6 épinglé en 6.11.1, sans toucher au Python global ;

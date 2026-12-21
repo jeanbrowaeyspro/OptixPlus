@@ -1,9 +1,9 @@
-# Tests à chaque push sur main (sans construction ni publication).
+# Tests à chaque push sur essai (main ne reçoit que les livraisons, déjà testées sur essai ; sans construction ni publication).
 name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [essai]
   workflow_dispatch:
 
 jobs:

@@ -57,20 +57,15 @@ Réglages et journaux : `%APPDATA%\OptixPlus`.
 ## Construction et publication
 
 ```bash
-.venv\Scripts\python tools\build.py                 # dist\OptixPlus\ + dist\OptixPlus-Setup-X.Y.Z.exe (+ .sha256)
+.venv\Scripts\python tools\build.py                 # dist\OptixPlus\ + dist\OptixPlus-Setup-<version>.exe (+ .sha256)
 .venv\Scripts\python tools\build.py --no-installer  # exécutable seul
 ```
 
 Pré-requis : Inno Setup 6 (`winget install JRSoftware.InnoSetup`) et GitHub CLI (`gh`) connecté.
 
-Pour publier : renommer la section `[Non publié]` du CHANGELOG en `[X.Y.Z] - date`, mettre `__version__` à jour dans `src/optixplus/version.py`, commiter, puis lancer `publier.cmd` depuis le poste de développement :
+Versions : essai `X.Y.n` (préversion GitHub, branche `essai`), livraison `X.Y` (branche `main`, qui ne porte que les livraisons). Le numéro est dans `src/optixplus/version.py`, les notes dans la rubrique `## [X.Y.n]` ou `## [X.Y]` du CHANGELOG.
 
-```bat
-publier.cmd -Verifier   :: contrôles, tests, traductions et construction, sans rien publier
-publier.cmd             :: idem, puis étiquette vX.Y.Z, push de main et de l'étiquette, release GitHub
-```
-
-Le script refuse de publier si le dépôt n'est pas propre, hors de `main`, en retard sur `origin/main`, si l'étiquette existe sur un autre commit ou si la release existe déjà. La release reçoit l'installateur, le portable et leurs `.sha256`, avec en notes la section du CHANGELOG (préversion si la version contient un tiret). Le workflow `.github/workflows/release.yml` reste disponible en secours, lancé à la main sur une étiquette déjà poussée.
+Publication depuis la branche `essai` par `publier.cmd` (`-Verifier` : contrôles, tests et construction sans rien publier). Il appelle le script de publication commun aux applications de l'auteur, réglé par `publication.json` : contrôle de confidentialité, tests, traductions, `tools\build.py`, installateur et portable joints avec leurs `.sha256`.
 
 ## Langues
 

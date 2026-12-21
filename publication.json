@@ -1,0 +1,24 @@
+{
+  "nom": "OptixPlus",
+  "version": { "fichier": "src\\optixplus\\version.py", "regex": "__version__\\s*=\\s*\"([^\"]+)\"" },
+  "changelog": "CHANGELOG.md",
+  "controles": [
+    "set \"QT_QPA_FONTDIR=C:/Windows/Fonts\" && set \"PYTHONIOENCODING=utf-8\" && .venv\\Scripts\\python -m pytest -p no:cacheprovider -n auto",
+    ".venv\\Scripts\\python tools\\i18n_check.py"
+  ],
+  "construction": [
+    "set \"PYTHONIOENCODING=utf-8\" && .venv\\Scripts\\python tools\\build.py"
+  ],
+  "fichiers": [
+    "dist\\OptixPlus-Setup-{version}.exe",
+    "dist\\OptixPlus-Portable-{version}.exe"
+  ],
+  "empreintes": true,
+  "titre": "OptixPlus {numero}",
+  "confidentialite": {
+    "termes": "%USERPROFILE%\\.optixplus\\termes-prives.txt",
+    "motifs": ["\\bLbl_"],
+    "ip": true,
+    "exclure": []
+  }
+}
