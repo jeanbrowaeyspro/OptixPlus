@@ -5,6 +5,7 @@ Usage :
     .venv\\Scripts\\python tools\\build.py --no-installer   # application (onedir) seule
     .venv\\Scripts\\python tools\\build.py --no-portable    # sans l'exécutable portable
     .venv\\Scripts\\python tools\\build.py --notes 1.0.0    # notes de version (section du CHANGELOG)
+    .venv\\Scripts\\python tools\\build.py --no-startup-test  # sans l'essai de démarrage du paquet
 
 Résultats dans ``dist/`` : ``OptixPlus/`` (l'application), ``OptixPlus-Setup-X.Y.Z.exe``,
 ``OptixPlus-Portable-X.Y.Z.exe`` (mode découverte, un seul fichier) et un ``.sha256`` pour
@@ -21,6 +22,8 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -145,6 +148,95 @@ def run_inno_setup(app_dir: Path) -> Path:
     return setup
 
 
+STARTUP_MARKER = "Fin : Démarrage jusqu'à la fenêtre prête"
+STARTUP_TIMEOUT = 60.0  # le premier lancement d'un exe neuf peut durer 16 s (analyse de Windows Defender)
+STARTUP_STAY_ALIVE = 4.0
+
+
+def kill_tree(process: subprocess.Popen) -> None:
+    """Arrête le processus et ses enfants (le portable lance un processus fils)."""
+    subprocess.run(
+        ["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, check=False
+    )
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        process.kill()
+
+
+def startup_test(package: Path) -> None:
+    """Essai de démarrage du paquet construit, sans aucune fenêtre visible.
+
+    Le paquet (dossier ou exécutable portable) est copié dans un dossier temporaire propre, puis
+    lancé avec la plateforme Qt « offscreen » (« minimal » est élaguée du paquet), des
+    ``APPDATA`` / ``LOCALAPPDATA`` temporaires et une clé d'instance unique propre à l'essai.
+    Preuve de démarrage : processus vivant après quelques secondes, journal de l'application
+    créé et contenant la fin du démarrage, aucune erreur (ni journal de démarrage, ni ligne
+    d'erreur, ni sortie d'erreur). Le processus est ensuite arrêté.
+    """
+    label = "portable" if package.is_file() else "dossier"
+    log(f"Essai de démarrage ({label})")
+    work = Path(tempfile.mkdtemp(prefix="optixplus-demarrage-"))
+    process: subprocess.Popen | None = None
+    try:
+        if package.is_file():
+            exe = work / "app" / package.name
+            exe.parent.mkdir()
+            shutil.copy2(package, exe)
+        else:
+            shutil.copytree(package, work / "app")
+            exe = work / "app" / f"{APP_NAME}.exe"
+        appdata, local = work / "appdata", work / "local"
+        appdata.mkdir()
+        local.mkdir()
+        env = {
+            **os.environ,
+            "QT_QPA_PLATFORM": "offscreen",
+            "APPDATA": str(appdata),
+            "LOCALAPPDATA": str(local),
+            "OPTIXPLUS_INSTANCE_KEY": f"OptixPlusEssai{os.getpid()}",
+        }
+        env.pop("QT_PLUGIN_PATH", None)
+        env.pop("QT_QPA_PLATFORM_PLUGIN_PATH", None)
+        err_path = work / "stderr.txt"
+        with err_path.open("wb") as err:
+            process = subprocess.Popen(
+                [str(exe), "--decouverte"], cwd=exe.parent, env=env, stdout=subprocess.DEVNULL, stderr=err
+            )
+            logs = local / APP_NAME / "logs"
+            deadline = time.monotonic() + STARTUP_TIMEOUT
+            started = False
+            while time.monotonic() < deadline and process.poll() is None:
+                started = any(STARTUP_MARKER in f.read_text(encoding="utf-8", errors="replace") for f in logs.glob("optixplus-*.log"))
+                if started:
+                    break
+                time.sleep(0.5)
+            if started:
+                time.sleep(STARTUP_STAY_ALIVE)
+            alive = process.poll() is None
+            kill_tree(process)
+        problems: list[str] = []
+        if not alive:
+            problems.append(f"le processus s'est arrêté (code {process.returncode})")
+        if not started:
+            problems.append("le démarrage n'a pas été journalisé jusqu'à la fenêtre prête")
+        problems += [f"journal de démarrage : {f.name}" for f in logs.glob("demarrage-*.log")]
+        for f in logs.glob("optixplus-*.log"):
+            problems += [
+                line for line in f.read_text(encoding="utf-8", errors="replace").splitlines() if " ERROR " in line or " CRITICAL " in line
+            ]
+        stderr = err_path.read_text(encoding="utf-8", errors="replace").strip()
+        if stderr:
+            problems.append(f"sortie d'erreur : {stderr[:500]}")
+        if problems:
+            raise SystemExit(f"essai de démarrage ({label}) en échec :\n  " + "\n  ".join(problems))
+        log(f"Essai de démarrage ({label}) : OK")
+    finally:
+        if process is not None and process.poll() is None:
+            kill_tree(process)
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def write_checksum(path: Path) -> Path:
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     checksum = path.with_name(path.name + ".sha256")
@@ -170,6 +262,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--no-installer", action="store_true", help="construire l'application (onedir) seule")
     parser.add_argument("--no-portable", action="store_true", help="ne pas construire l'exécutable portable")
+    parser.add_argument("--no-startup-test", action="store_true", help="sans l'essai de démarrage du paquet")
     parser.add_argument("--notes", metavar="VERSION", help="afficher les notes de version et s'arrêter")
     args = parser.parse_args(argv)
 
@@ -185,6 +278,8 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         clean_sources()
     log(f"Application : {app_dir} ({folder_size(app_dir) / 1e6:.1f} Mo)")
+    if not args.no_startup_test:
+        startup_test(app_dir)
     if args.no_installer:
         return 0
     setup = run_inno_setup(app_dir)
@@ -196,6 +291,8 @@ def main(argv: list[str] | None = None) -> int:
             portable = run_pyinstaller(f"{APP_NAME}-Portable-{__version__}")
         finally:
             clean_sources()
+        if not args.no_startup_test:
+            startup_test(portable)
         write_checksum(portable)
         log(f"Portable : {portable} ({portable.stat().st_size / 1e6:.1f} Mo)")
     return 0

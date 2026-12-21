@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 from contextlib import ExitStack
 from pathlib import Path
@@ -146,7 +147,9 @@ def _run(argv: list[str] | None, boot: ExitStack) -> int:
     i18n.install(language)
     qt_translation.apply(app, language)
 
-    instance = SingleInstance(APP_NAME)
+    # OPTIXPLUS_INSTANCE_KEY : clé distincte pour l'essai de démarrage de tools/build.py, qui ne
+    # doit jamais rencontrer (ni réveiller) l'OptixPlus réel de l'utilisateur.
+    instance = SingleInstance(os.environ.get("OPTIXPLUS_INSTANCE_KEY") or APP_NAME)
     if not instance.acquire():
         win32.allow_any_foreground()
         if args.demarrage or instance.send(forwarded_message(args)):
