@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QLabel,
     QMessageBox,
+    QProgressBar,
     QProgressDialog,
     QPushButton,
     QTextBrowser,
@@ -249,6 +250,11 @@ class UpdateManager(QObject):
         progress.setMinimumDuration(0)
         progress.setAutoClose(False)
         progress.setAutoReset(False)
+        progress.setMinimumWidth(400)
+        # Pourcentage masqué : la barre fait 6 px de haut (QSS global), le texte y serait coupé.
+        bar = progress.findChild(QProgressBar)
+        if bar is not None:
+            bar.setTextVisible(False)
         worker = TaskWorker(lambda report, cancel: installer.fetch_installer(release, report, cancel), self)
         worker.progress.connect(self._on_download_progress)
         worker.succeeded.connect(self._on_downloaded)
