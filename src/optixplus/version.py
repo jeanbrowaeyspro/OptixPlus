@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 # Essai X.Y.n (n > 0) ou livraison X.Y / X.Y.0 : voir "Construction et publication" dans README.md.
-__version__ = "1.3.2"
+__version__ = "1.4.0"
 
 APP_NAME = "OptixPlus"
 # Identifiant d'application Windows (barre des tâches, en-tête des notifications) et éditeur :

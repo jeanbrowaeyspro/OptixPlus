@@ -2,6 +2,12 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). À partir de 1.3.0 : versions d'essai `X.Y.n` (préversions), livraisons `X.Y` ou `X.Y.0`.
 
+## [1.4.0] - 2026-12-22
+
+### Corrigé
+- Mises à jour : le dialogue de téléchargement a une largeur minimale de 400 px et n'affiche plus le pourcentage, la barre ne faisant que 6 px de haut le texte serait coupé.
+- Nouveautés : la fenêtre ne s'ouvre plus au démarrage quand seule l'écriture du numéro a changé (1.3 et 1.3.0 sont la même version).
+
 ## [1.3.2]
 
 ### Corrigé
