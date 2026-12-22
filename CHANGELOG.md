@@ -2,6 +2,11 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). À partir de 1.3.0 : versions d'essai `X.Y.n` (préversions), livraisons `X.Y` ou `X.Y.0`.
 
+## [1.3.2]
+
+### Corrigé
+- Mises à jour : le dialogue de téléchargement a une largeur minimale de 400 px et n'affiche plus le pourcentage, la barre ne faisant que 6 px de haut le texte serait coupé.
+
 ## [1.3.1]
 
 ### Corrigé
